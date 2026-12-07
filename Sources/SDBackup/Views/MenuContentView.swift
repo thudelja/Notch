@@ -47,17 +47,20 @@ struct MenuContentView: View {
         }
         .padding(ControlCenterMetrics.panelPadding)
         .frame(width: ControlCenterMetrics.panelWidth)
+        // The content's own height, however tall the window is: the window is fitted to it whenever it
+        // changes (an import starts, a card is ejected, a date row grows).
+        .fixedSize(horizontal: false, vertical: true)
+        .background(GeometryReader { proxy in
+            Color.clear.preference(key: PanelHeightKey.self, value: proxy.size.height)
+        })
+        .onPreferenceChange(PanelHeightKey.self) { height in
+            Task { @MainActor in PanelWindow.fit(height: height) }
+        }
         .onAppear {
             model.refreshConnectedVolumes()
-            PanelWindow.shrinkToFit()
+            PanelWindow.fit()
         }
         .background(PanelWindowReader())
-        // When a card's import panel or the card itself goes, the panel gets shorter.
-        .onChange(of: model.drafts.count) { _ in PanelWindow.shrinkToFit() }
-        .onChange(of: model.connectedVolumes.count) { _ in PanelWindow.shrinkToFit() }
-        .onChange(of: model.active == nil) { _ in PanelWindow.shrinkToFit() }
-        .onChange(of: model.analyzing == nil) { _ in PanelWindow.shrinkToFit() }
-        .onChange(of: model.migration == nil) { _ in PanelWindow.shrinkToFit() }
     }
 
     // MARK: - Top row
@@ -791,21 +794,27 @@ private struct HistoryRow: View {
 
 /// The menu bar panel's window. SwiftUI's MenuBarExtra window grows with its content but doesn't
 /// always shrink when the content gets shorter (when a card's import section collapses into the
-/// import's progress, or a card is ejected), leaving empty space above and below the content until
-/// the panel is reopened.
+/// import's progress, or a card is ejected): it keeps its height and centres the content in it, leaving
+/// empty space above and below until the panel is reopened. So the panel measures its content in
+/// SwiftUI (`PanelHeightKey`) and the window is set to that height.
 @MainActor
 enum PanelWindow {
     /// The panel's window, found from inside the panel (`PanelWindowReader`).
     static weak var window: NSWindow?
+    /// The content's height as SwiftUI last measured it.
+    private static var contentHeight: CGFloat = 0
 
-    /// Makes the open panel as tall as its content again, keeping its top edge under the menu bar.
-    /// Only ever shrinks it; SwiftUI grows it by itself.
-    static func shrinkToFit() {
+    /// Makes the open panel exactly as tall as its content, keeping its top edge under the menu bar.
+    static func fit(height: CGFloat? = nil) {
+        if let height, height > 0 { contentHeight = height }
         // After SwiftUI has laid out the new content.
         DispatchQueue.main.async {
-            guard let window, window.isVisible, let content = window.contentView else { return }
-            let height = content.fittingSize.height
-            guard height > 50, height < window.frame.height - 1 else { return }
+            guard let window, window.isVisible, contentHeight > 50 else { return }
+            var height = contentHeight.rounded(.up)
+            if let screen = window.screen {
+                height = min(height, window.frame.maxY - screen.visibleFrame.minY)
+            }
+            guard abs(height - window.frame.height) > 0.5 else { return }
             var frame = window.frame
             frame.origin.y += frame.height - height
             frame.size.height = height
@@ -831,6 +840,14 @@ enum PanelWindow {
     }
 }
 
+/// The panel content's height, measured in SwiftUI.
+private struct PanelHeightKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
 /// Remembers the window the panel is shown in, rounds its corners, and fits it when the panel opens.
 struct PanelWindowReader: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { Reader() }
@@ -842,7 +859,7 @@ struct PanelWindowReader: NSViewRepresentable {
             guard let window else { return }
             PanelWindow.window = window
             PanelWindow.roundCorners()
-            PanelWindow.shrinkToFit()
+            PanelWindow.fit()
         }
     }
 }
