@@ -5,8 +5,8 @@
 A macOS menu bar app that imports SD cards straight into organised project folders.
 
 Insert a card. Notch reads it, works out the shoot dates and which cameras were used, and asks
-which project each shoot date belongs to: a new project, a day of a multi-day shoot, or one of your
-last two projects. It then copies photos and videos into the right year, month, project and camera
+which project each shoot date belongs to: a new project, a day of a multi-day shoot, a project you
+pinned, or one of your last two projects. You tick the dates to import. It then copies photos and videos into the right year, month, project and camera
 folders, each to its own place, and verifies every copy.
 
 Notch speaks **English** and **Slovenian** (*slovensko*: [README.sl.md](README.sl.md)).
@@ -118,8 +118,16 @@ with, and adding a day to it still puts the files in its folder.
    - **Same as the previous day**: wherever the date above goes (a new or existing project, a
      multi-day shoot or a folder), for a shoot that runs past midnight
    - **Same as** another new project on this card
-   - one of your **last two projects**
-   - **Skip for now**
+   - a **pinned project**, then one of your **last two projects**
+
+   **Tick the dates to import.** Every date starts unticked and is ticked by itself once it has a
+   project: when you type a new project's name or choose a project. Untick a date to leave it on the
+   card; it's offered again next time. Dates without a name are never copied, and don't stop the
+   others from being imported.
+
+   **Pin a project** to offer it on every date until you unpin it, not only while it's one of the
+   last two: click the pin next to the date's project (a new project is pinned once it's imported),
+   or next to an import in **Recent**. Up to 10 projects can be pinned.
 
    By default, every date goes into one new project. Below the dates, check the **camera folder
    names**. They are read from the files (`Canon EOS R5` → `R5`, `ILCE-7M4` → `A7 IV`) and you

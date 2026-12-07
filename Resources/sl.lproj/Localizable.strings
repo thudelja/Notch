@@ -87,7 +87,6 @@
 "Eject the card when the import finishes" = "Izvrzi kartico, ko se uvoz konča";
 "Eject “%@”" = "Izvrzi „%1$@“";
 "English names" = "Angleška imena";
-"Every date is skipped." = "Vsi datumi so preskočeni.";
 "Every file on every card will be offered for import again. Files that are already in a project folder are still skipped when you pick the same project." = "Vse datoteke na vseh karticah bodo znova ponujene za uvoz. Datoteke, ki so že v mapi projekta, se še vedno preskočijo, če izberete isti projekt.";
 "Every structure has a project folder" = "Vsaka struktura ima mapo projekta";
 "Every video project folder needs a name." = "Vsaka mapa video projekta potrebuje ime.";
@@ -117,6 +116,7 @@
 "Hold to finish “%@”" = "Držite, da zaključite „%1$@“";
 "If you quit now, files already moved stay on the drive and the rest stay on this Mac. Move the year again to finish." = "Če Notch zdaj zaprete, ostanejo že premaknjene datoteke na pogonu, ostale pa na tem Macu. Za dokončanje leto znova premaknite.";
 "If you quit now, files copied so far are kept, and you can import the rest the next time the card is inserted." = "Če Notch zdaj zaprete, se do zdaj kopirane datoteke ohranijo, ostale pa lahko uvozite, ko kartico naslednjič vstavite.";
+"Import this date. Dates left unticked are offered again next time." = "Uvozi ta datum. Neobkljukani datumi se ponudijo znova naslednjič.";
 "Import" = "Uvozi";
 "Import complete" = "Uvoz končan";
 "Import failed" = "Uvoz ni uspel";
@@ -201,6 +201,8 @@
 "Photos folder" = "Mapa za fotografije";
 "Photos → %@" = "Fotografije → %1$@";
 "Photos: %@" = "Fotografije: %1$@";
+"Pin this project once it’s imported, to offer it on every date" = "Pripni ta projekt, ko bo uvožen, da bo ponujen ob vsakem datumu";
+"Pin this project, to offer it on every date" = "Pripni ta projekt, da je ponujen ob vsakem datumu";
 "Project" = "Projekt";
 "Project for %@" = "Projekt za %1$@";
 "Projects" = "Projekti";
@@ -235,7 +237,6 @@
 "Settings" = "Nastavitve";
 "Show in Finder" = "Pokaži v Finderju";
 "Show notifications" = "Prikazuj obvestila";
-"Skip for now" = "Zaenkrat preskoči";
 "Slovenian names" = "Slovenska imena";
 "Stop" = "Ustavi";
 "Stopped because the card was ejected. Insert it again to finish the import." = "Ustavljeno, ker je bila kartica izvržena. Za dokončanje uvoza jo vstavite znova.";
@@ -263,14 +264,17 @@
 "There are no year folders in the projects folder yet." = "V mapi s projekti še ni map let.";
 "There are no year folders in the videos folder yet." = "V mapi za videoposnetke še ni map let.";
 "There is no %@ folder." = "Mape %1$@ ni.";
+"Tick the dates to import." = "Obkljukajte datume, ki jih želite uvoziti.";
 "To “%@”" = "Na „%1$@“";
 "Too many different files with this name already exist in the destination." = "Na cilju že obstaja preveč različnih datotek s tem imenom.";
 "Type a name for the multi-day shoot (%@)." = "Vnesite ime večdnevnega snemanja (%1$@).";
 "Type a name for the new project (%@)." = "Vnesite ime novega projekta (%1$@).";
 "Unedited" = "Neurejeno";
 "Unedited / Exported" = "Neurejeno / Izvoženo";
+"Unpin this project" = "Odpni ta projekt";
 "Untitled folder" = "Neimenovana mapa";
 "Up next: %@" = "Sledi: %1$@";
+"Up to %lld projects can be pinned. Unpin one first." = "Pripetih je lahko največ %1$lld projektov. Najprej enega odpnite.";
 "Use Photo / Video only once." = "Mapo za fotografije oziroma videoposnetke uporabite le enkrat.";
 "Use Unedited / Exported only once." = "Neurejeno / Izvoženo uporabite le enkrat.";
 "Use the month only once." = "Mesec uporabite le enkrat.";

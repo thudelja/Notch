@@ -429,7 +429,7 @@ public sealed class AppModel : ObservableObject, IDisposable
                 ?? (analysis.CameraModels.Count == 1 ? names[analysis.CameraModels[0]] : null)
                 ?? Loc.T("Camera");
         }
-        var draft = new ImportDraftViewModel(volume, analysis, Library.RecentProjects(), Library.Shoots.Open, names, StartImport, Dismiss, DraftServices);
+        var draft = new ImportDraftViewModel(volume, analysis, PinnedProjects(), Library.RecentProjects(), Library.Shoots.Open, names, StartImport, Dismiss, DraftServices);
         _drafts.Add(draft);
         DraftsChanged();
         Log.Write($"Read “{volume.DisplayName}”: {analysis.Items.Count} new files on {draft.Days.Count} shoot day(s), {analysis.AlreadyImported} imported before");
@@ -474,6 +474,7 @@ public sealed class AppModel : ObservableObject, IDisposable
         foreach (var name in started) Library.Shoots.Start(name);
         foreach (var name in continued) Library.Shoots.MarkUsed(name);
         foreach (var folder in draft.FoldersUsed) Library.Shoots.Remember(folder);
+        Pin(draft.NewProjectsToPin(projects));
         _drafts.Remove(draft);
         DraftsChanged();
         if (plan.Items.Count == 0) return;
@@ -567,6 +568,8 @@ public sealed class AppModel : ObservableObject, IDisposable
         foreach (var file in result.ProcessedFiles) ledger.Record(file.Source, file.Destination);
         Library.SaveLedger(ledger, job.Volume.CardId);
         Library.MarkUsed(job.Projects);
+        // A new project pinned in the panel is known now: open panels offer it.
+        if (job.Projects.Any(p => Settings.PinnedProjects.Contains(p.Id))) PinsChanged();
 
         var copied = $"{Format.Count(result.FilesCopied, "file")} ({Format.Bytes(result.BytesCopied)})";
         var lines = new List<string>
@@ -580,14 +583,14 @@ public sealed class AppModel : ObservableObject, IDisposable
 
         if (result.IsComplete)
         {
-            Record(Outcome.Completed, job.Title, job.Volume, result, job.PrimaryFolder);
+            Record(Outcome.Completed, job.Title, job.Volume, result, job.PrimaryFolder, projects: job.Projects);
             Notify(Loc.T("Import complete"), Loc.F("Copied {0} from “{1}” into {2}.", copied, job.Volume.Name, job.Title));
             var moreForThisCard = _importQueue.Any(j => j.Volume.Id == job.Volume.Id) || _drafts.Any(d => d.Volume.Id == job.Volume.Id);
             if (Settings.EjectWhenDone && !moreForThisCard) Eject(job.Volume, announce: true);
         }
         else
         {
-            Record(Outcome.CompletedWithErrors, job.Title, job.Volume, result, job.PrimaryFolder);
+            Record(Outcome.CompletedWithErrors, job.Title, job.Volume, result, job.PrimaryFolder, projects: job.Projects);
             Notify(Loc.T("Import finished with problems"), Loc.Plural(result.Failures.Count,
                 "Copied {1} into {2}, but {0:N0} file couldn’t be copied. Open the log for details.",
                 "Copied {1} into {2}, but {0:N0} files couldn’t be copied. Open the log for details.", copied, job.Title));
@@ -821,9 +824,11 @@ public sealed class AppModel : ObservableObject, IDisposable
     private HistoryEntry? LastImport(VolumeInfo volume) =>
         _history.FirstOrDefault(e => e.CardId == volume.CardId && e.Outcome is Outcome.Completed or Outcome.CompletedWithErrors);
 
-    private void Record(Outcome outcome, string title, VolumeInfo volume, BackupResult? result, string? folder, string? message = null) =>
+    private void Record(Outcome outcome, string title, VolumeInfo volume, BackupResult? result, string? folder, string? message = null,
+        IReadOnlyList<ProjectInfo>? projects = null) =>
         AppendHistory(new HistoryEntry
         {
+            ProjectIds = projects is { Count: > 0 } ? projects.Select(p => p.Id).ToList() : null,
             Title = title,
             CardName = volume.Name,
             CardId = volume.CardId,
@@ -870,7 +875,7 @@ public sealed class AppModel : ObservableObject, IDisposable
         foreach (var entry in _history.Take(3))
         {
             var e = entry;
-            Recent.Add(new HistoryItemViewModel(entry, new RelayCommand(() => Reveal(e))));
+            Recent.Add(new HistoryItemViewModel(entry, new RelayCommand(() => Reveal(e)), PinStateFor(entry)));
         }
         OnPropertyChanged(nameof(HasRecent));
         SyncCards();
@@ -962,7 +967,55 @@ public sealed class AppModel : ObservableObject, IDisposable
 
     /// <summary>What import drafts ask this model for.</summary>
     private ImportDraftServices DraftServices =>
-        new(branch => Format.FolderName(PathUtil.Normalize(DefaultRoot(branch))), FinishShoot, ChooseOther);
+        new(branch => Format.FolderName(PathUtil.Normalize(DefaultRoot(branch))), FinishShoot, ChooseOther, TogglePin);
+
+    // ------------------------------------------------------------------ Pinned projects (1.5)
+
+    /// <summary>The pinned projects Notch knows, most recently pinned first. (A new project is known once it's imported.)</summary>
+    private IReadOnlyList<ProjectInfo> PinnedProjects() =>
+        Settings.PinnedProjects.Select(Library.Project).OfType<ProjectInfo>().ToList();
+
+    private int PinnedCount => PinnedProjects().Count;
+
+    /// <summary>Pins or unpins a project from the import panel.</summary>
+    private void TogglePin(Guid id)
+    {
+        if (Settings.PinnedProjects.Contains(id)) Unpin([id]);
+        else Pin([id]);
+    }
+
+    /// <summary>Pins projects, as many as there is room for (up to <see cref="ImportDraftViewModel.MaxPinned"/>).</summary>
+    private void Pin(IReadOnlyList<Guid> ids)
+    {
+        var adding = ids.Where(id => !Settings.PinnedProjects.Contains(id)).Take(Math.Max(0, ImportDraftViewModel.MaxPinned - PinnedCount)).ToList();
+        if (adding.Count == 0) return;
+        Settings.PinnedProjects = [.. adding, .. Settings.PinnedProjects];
+        PinsChanged();
+    }
+
+    private void Unpin(IReadOnlyList<Guid> ids)
+    {
+        Settings.PinnedProjects = Settings.PinnedProjects.Where(id => !ids.Contains(id)).ToList();
+        PinsChanged();
+    }
+
+    /// <summary>Every open import panel and Recent show the new pins.</summary>
+    private void PinsChanged()
+    {
+        var pinned = PinnedProjects();
+        foreach (var draft in _drafts) draft.SetPinned(pinned);
+        RefreshRecent();
+    }
+
+    /// <summary>Recent › pin: the import's projects, pinned (or unpinned) together. Null for entries without known projects.</summary>
+    private PinState? PinStateFor(HistoryEntry entry)
+    {
+        if (entry is not { Kind: HistoryKind.CardImport, ProjectIds: { Count: > 0 } ids } || ids.Any(id => Library.Project(id) is null)) return null;
+        var pinned = ids.All(Settings.PinnedProjects.Contains);
+        var missing = ids.Count(id => !Settings.PinnedProjects.Contains(id));
+        return new PinState(pinned, PinnedCount + missing <= ImportDraftViewModel.MaxPinned,
+            new RelayCommand(() => { if (pinned) Unpin(ids); else Pin(ids); }));
+    }
 
     /// <summary>
     /// Import panel › Other…: asks for the folder this day's photos go in, then, if the card has videos, the videos' folder
@@ -1145,7 +1198,7 @@ public sealed class AppModel : ObservableObject, IDisposable
         Library.Shoots.Finish(Library.Shoots.Start("Poroka Novak 2025").Id);
         Library.Shoots.Remember(new OtherFolder(Path.Combine(Settings.ProjectsFolder, "Clients"), null, NewFolder: false));
         Library.Shoots.Start("AMD Koledar 2026");
-        var draft = new ImportDraftViewModel(volume, analysis, recent, Library.Shoots.Open, names, _ => { }, _ => { }, ImportDraftServices.None);
+        var draft = new ImportDraftViewModel(volume, analysis, [recent[0]], recent, Library.Shoots.Open, names, _ => { }, _ => { }, ImportDraftServices.None);
         draft.Days[0].ProjectName = "Ana Wedding";
         _drafts.Add(draft);
         _drafts.Add(draft);

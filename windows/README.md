@@ -9,8 +9,8 @@ folder on an exFAT SSD works on both. In English or Slovenian (*slovensko*: [REA
 - Lives in the **notification area** (bottom right, next to Wi-Fi and the clock). Click the Notch
   icon (an orange SD card with a check) to open a panel styled like Windows 11 Quick Settings. Right-click for a menu.
 - When a card goes in, it reads the shoot dates and cameras, shows a notification, and the panel
-  asks which project each shoot date belongs to (a new project, a day of a multi-day shoot, or one of
-  your last two projects).
+  asks which project each shoot date belongs to (a new project, a day of a multi-day shoot, a pinned
+  project, or one of your last two projects). You tick the dates to import.
 - Copies photos into `Projects\2026\Photo\11 November\02.11.2026 Name\<Camera>\` and videos into
   `Projects\2026\Video\11 November\02.11.2026 Name\Media\<Camera>\` (plus `Project`, `Assets`,
   `Export`), or each to a folder and structure of your own, verifies every file with SHA-256, never
@@ -80,7 +80,9 @@ The panel shows, from top to bottom:
   projects folder, Settings and the log.
 - **Import:** one row per shoot date with a project picker (Choose a project…, New project, New
   multi-day shoot…, New in “…” for each open multi-day shoot, In “…” for each remembered folder, Same as
-  the previous day, Same as another new project, your last two projects, or Skip for now), and the camera folder names. **Choose a
+  the previous day, Same as another new project, your pinned projects, then your last two projects), a tick box to
+  import the date (ticked by itself once the date has a named project; unticked dates are offered again next time), a pin
+  button that offers the project on every date (up to 10; also next to each import in Recent), and the camera folder names. **Choose a
   project…** puts the project in
   any folder without changing your settings: it asks for the photos' folder and the videos' folder (close
   the second to keep videos in their usual place); **New folder for this project** makes the dated folder

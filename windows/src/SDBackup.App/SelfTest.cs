@@ -85,7 +85,22 @@ internal static class SelfTest
                 Save(flyout, Path.Combine(folder, $"panel-{theme}.png"));
                 report.Add($"Panel ({theme}): {flyout.ActualWidth:0}×{flyout.ActualHeight:0}, import ready: {draft.IsReady}");
                 if (!draft.IsReady) throw new InvalidOperationException($"The sample import isn't ready: {draft.BlockingReason}");
-                var switches = Descendants<CheckBox>(flyout).Count(box => box.IsVisible && box.DataContext is DayRowViewModel { IsOther: true });
+                var switches = Descendants<CheckBox>(flyout).Count(box => box.IsVisible && Equals(box.Tag, "NewFolderSwitch") && box.DataContext is DayRowViewModel { IsOther: true });
+                // 1.5: every date has a tick box, ticked once it has a named project; a new project can be pinned.
+                var ticks = Descendants<CheckBox>(flyout).Where(box => box.IsVisible && Equals(box.Tag, "IncludeDay")).ToList();
+                if (ticks.Count != draft.Days.Count || ticks.Any(box => box.IsChecked != true))
+                {
+                    throw new InvalidOperationException($"The panel shows {ticks.Count} tick box(es), {ticks.Count(box => box.IsChecked == true)} ticked.");
+                }
+                if (Descendants<Button>(flyout).Count(button => button.IsVisible && Equals(button.Tag, "PinDay")) != draft.Days.Count)
+                {
+                    throw new InvalidOperationException("Not every new project shows its pin button.");
+                }
+                var projectsOffered = first.Options.Where(option => option.Choice.Kind == DayChoiceKind.Existing).Select(option => option.Title).ToList();
+                if (projectsOffered.Count != 2 || !projectsOffered[0].StartsWith("Product Shoot", StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException("The pinned project isn't offered first: " + string.Join(" | ", projectsOffered));
+                }
                 if (switches != (language == Loc.Slovenian ? 1 : 0)) throw new InvalidOperationException($"The panel shows {switches} new-folder switch(es).");
                 // A new project goes to the default places from Settings: no folder rows, and no Change… anywhere in the panel.
                 if (first.ShowsPhotoPlace || first.ShowsVideoPlace)

@@ -28,7 +28,6 @@ public enum DayChoiceKind
     /// <summary>The same new project as another day on this card.</summary>
     SameAs,
     Existing,
-    Skip,
 }
 
 /// <summary>What the user picked for one shoot day.</summary>
@@ -37,7 +36,6 @@ public sealed record DayChoice(DayChoiceKind Kind, ShootDay? Owner = null, Guid?
     public static readonly DayChoice Unassigned = new(DayChoiceKind.Unassigned);
     public static readonly DayChoice NewProject = new(DayChoiceKind.NewProject);
     public static readonly DayChoice NewShoot = new(DayChoiceKind.NewShoot);
-    public static readonly DayChoice Skip = new(DayChoiceKind.Skip);
     public static readonly DayChoice Other = new(DayChoiceKind.Other);
     public static DayChoice NewInShoot(Guid shootId) => new(DayChoiceKind.NewInShoot, ShootId: shootId);
     public static DayChoice InFolder(Guid shootId) => new(DayChoiceKind.InFolder, ShootId: shootId);
@@ -52,14 +50,19 @@ public sealed record DayChoice(DayChoiceKind Kind, ShootDay? Owner = null, Guid?
     public bool IsOther => Kind is DayChoiceKind.Other or DayChoiceKind.InFolder;
 }
 
-/// <summary>What an import draft asks the app for: default folder names, finishing a shoot and Other…'s folder pickers.</summary>
+/// <summary>
+/// What an import draft asks the app for: default folder names, finishing a shoot, Other…'s folder pickers and pinning
+/// a project.
+/// </summary>
 /// <param name="ChooseOther">Other…: asks for the folders (later, once the picker has closed) and calls <see cref="ImportDraftViewModel.SetOther"/>.</param>
+/// <param name="TogglePin">Pins or unpins a known project (1.5); the app then calls <see cref="ImportDraftViewModel.SetPinned"/>.</param>
 public sealed record ImportDraftServices(
     Func<FolderStructure.Branch, string> DefaultPlaceName,
     Action<Guid> FinishShoot,
-    Action<ImportDraftViewModel, ShootDay> ChooseOther)
+    Action<ImportDraftViewModel, ShootDay> ChooseOther,
+    Action<Guid> TogglePin)
 {
-    public static readonly ImportDraftServices None = new(_ => "Projects", _ => { }, (_, _) => { });
+    public static readonly ImportDraftServices None = new(_ => "Projects", _ => { }, (_, _) => { }, _ => { });
 }
 
 /// <summary>An entry in a day's project picker. Kept (and its title updated) across refreshes so the picker keeps its selection.</summary>
@@ -88,10 +91,20 @@ public sealed class ImportDraftViewModel : ObservableObject
     private readonly HashSet<Guid> _finishedShoots = [];
     private readonly Dictionary<ShootDay, bool> _newFolder = new();
     private readonly Dictionary<ShootDay, DayChoice> _beforeOther = new();
+    /// <summary>Ticked days: only these are imported (1.5). Unticked days are offered again next time.</summary>
+    private readonly HashSet<ShootDay> _included = [];
+    /// <summary>Days that could be imported as last seen, to tick a day when it becomes importable.</summary>
+    private HashSet<ShootDay> _importable = [];
+    /// <summary>New projects (by the day that makes them) to pin once they're made.</summary>
+    private readonly HashSet<ShootDay> _pinNew = [];
+
+    /// <summary>The most projects that can be pinned (1.5).</summary>
+    public const int MaxPinned = 10;
 
     public ImportDraftViewModel(
         VolumeInfo volume,
         CardAnalysis analysis,
+        IReadOnlyList<ProjectInfo> pinnedProjects,
         IReadOnlyList<ProjectInfo> recentProjects,
         IReadOnlyList<MultiDayShoot> openShoots,
         IReadOnlyDictionary<string, string> cameraNames,
@@ -101,6 +114,7 @@ public sealed class ImportDraftViewModel : ObservableObject
     {
         Volume = volume;
         Analysis = analysis;
+        PinnedProjects = pinnedProjects;
         RecentProjects = recentProjects;
         OpenShoots = openShoots;
         _import = import;
@@ -128,11 +142,15 @@ public sealed class ImportDraftViewModel : ObservableObject
 
         ImportCommand = new RelayCommand(() => _import(this), () => IsReady);
         NotNowCommand = new RelayCommand(() => _dismiss(this));
+        // Every day starts unticked, even one that could already be imported.
+        _importable = Days.Where(row => Problem(row.Day) is null).Select(row => row.Day).ToHashSet();
         RefreshOptions();
     }
 
     public VolumeInfo Volume { get; }
     public CardAnalysis Analysis { get; }
+    /// <summary>Pinned projects (1.5): offered on every day, above the recent ones.</summary>
+    public IReadOnlyList<ProjectInfo> PinnedProjects { get; private set; }
     public IReadOnlyList<ProjectInfo> RecentProjects { get; }
     /// <summary>Multi-day shoots offered as "New in “…”".</summary>
     public IReadOnlyList<MultiDayShoot> OpenShoots { get; }
@@ -168,6 +186,9 @@ public sealed class ImportDraftViewModel : ObservableObject
         var previous = ChoiceFor(day);
         if (previous == choice) return;
         _choices[day] = choice;
+        if (!choice.IsNewProject) _pinNew.Remove(day);
+        // Choosing a project ticks the day (once it can be imported), even if it was unticked before.
+        _importable.Remove(day);
         if (choice.Kind == DayChoiceKind.Other)
         {
             // Other… asks for its folders; cancelling goes back to the day's previous choice.
@@ -252,7 +273,12 @@ public sealed class ImportDraftViewModel : ObservableObject
 
     /// <summary>Other… folders this import uses, to remember (or remember again) after it starts.</summary>
     public IReadOnlyList<OtherFolder> FoldersUsed =>
-        Days.Select(row => OtherFolderFor(row.Day)).OfType<OtherFolder>().ToList();
+        NewProjectsUsed.Select(OtherFolderFor).OfType<OtherFolder>().ToList();
+
+    /// <summary>The days whose new projects this import makes: the ticked days' own, and those they are "Same as".</summary>
+    private IReadOnlyList<ShootDay> NewProjectsUsed =>
+        Days.Where(row => IsIncluded(row.Day)).Select(row => Root(row.Day)).OfType<ShootDay>()
+            .Where(root => ChoiceFor(root).IsNewProject).Distinct().ToList();
 
     /// <summary>"Photos → Projects": where a new project's photos or videos go.</summary>
     internal string PlaceText(ShootDay day, FolderStructure.Branch branch)
@@ -280,20 +306,87 @@ public sealed class ImportDraftViewModel : ObservableObject
         {
             var started = new List<string>();
             var continued = new List<string>();
-            foreach (var row in Days)
+            foreach (var day in NewProjectsUsed)
             {
-                var choice = ChoiceFor(row.Day);
-                if (choice.Kind == DayChoiceKind.NewShoot) started.Add(row.ShootName.Trim());
+                var choice = ChoiceFor(day);
+                if (choice.Kind == DayChoiceKind.NewShoot) started.Add(Days.First(row => row.Day == day).ShootName.Trim());
                 if (choice is { Kind: DayChoiceKind.NewInShoot, ShootId: Guid id } && Shoot(id) is { Folder: null } shoot) continued.Add(shoot.Name);
             }
             return (started, continued);
         }
     }
 
-    private IEnumerable<ProjectInfo> KnownProjects => RecentProjects;
+    /// <summary>The projects offered on every day: the pinned ones, then the recent ones that aren't pinned.</summary>
+    private IEnumerable<ProjectInfo> KnownProjects =>
+        PinnedProjects.Concat(RecentProjects.Where(recent => PinnedProjects.All(pinned => pinned.Id != recent.Id)));
+
+    // ------------------------------------------------------------------ Pins (1.5)
+
+    /// <summary>The app's pinned projects changed (pinned from this panel, another card's or Recent).</summary>
+    public void SetPinned(IReadOnlyList<ProjectInfo> pinned)
+    {
+        PinnedProjects = pinned;
+        RefreshOptions();
+    }
+
+    public bool IsPinned(Guid projectId) => PinnedProjects.Any(p => p.Id == projectId);
+
+    /// <summary>A day's project is pinned: a known project that is, or a new one that will be once it's made.</summary>
+    internal bool IsPinned(ShootDay day) => ChoiceFor(day) switch
+    {
+        { Kind: DayChoiceKind.Existing, ProjectId: Guid id } => IsPinned(id),
+        { IsNewProject: true } => _pinNew.Contains(day),
+        _ => false,
+    };
+
+    /// <summary>Room for one more pin, counting the new projects that will be pinned.</summary>
+    internal bool CanPinMore => PinnedProjects.Count + _pinNew.Count < MaxPinned;
+
+    /// <summary>The day's pin button: pins or unpins its known project, or its new project once it's made.</summary>
+    internal void TogglePin(ShootDay day)
+    {
+        var choice = ChoiceFor(day);
+        if (choice is { Kind: DayChoiceKind.Existing, ProjectId: Guid id })
+        {
+            if (IsPinned(id) || CanPinMore) _services.TogglePin(id);
+            return;
+        }
+        if (!choice.IsNewProject) return;
+        if (!_pinNew.Remove(day) && CanPinMore) _pinNew.Add(day);
+        RefreshOptions();
+    }
+
+    /// <summary>The new projects this import makes that are to be pinned, once <see cref="ResolveProjects"/> has made them.</summary>
+    public IReadOnlyList<Guid> NewProjectsToPin(IReadOnlyDictionary<ShootDay, ProjectInfo> projects) =>
+        NewProjectsUsed.Where(_pinNew.Contains)
+            .Select(owner => Days.Where(row => IsIncluded(row.Day) && Root(row.Day) == owner).Select(row => projects.GetValueOrDefault(row.Day)).FirstOrDefault(p => p is not null))
+            .OfType<ProjectInfo>().Select(p => p.Id).Distinct().ToList();
+
+    // ------------------------------------------------------------------ Ticks (1.5)
+
+    /// <summary>Ticked and importable: the day is imported.</summary>
+    public bool IsIncluded(ShootDay day) => _included.Contains(day) && Problem(day) is null;
+
+    /// <summary>Ticks or unticks a day. A day that can't be imported yet (no name, no project) can't be ticked.</summary>
+    public void SetIncluded(ShootDay day, bool value)
+    {
+        if (value && Problem(day) is not null) return;
+        if (value) _included.Add(day); else _included.Remove(day);
+        RefreshOptions();
+    }
+
+    /// <summary>Ticks every day that has just become importable (a name typed, a project chosen), and unticks those that no longer are.</summary>
+    private void UpdateTicks()
+    {
+        var importable = Days.Where(row => Problem(row.Day) is null).Select(row => row.Day).ToHashSet();
+        foreach (var day in importable.Except(_importable)) _included.Add(day);
+        _included.IntersectWith(importable);
+        _importable = importable;
+    }
 
     private void RefreshOptions()
     {
+        UpdateTicks();
         foreach (var row in Days) row.Refresh(OptionsFor(row.Day));
         OnPropertyChanged(nameof(BlockingReason));
         OnPropertyChanged(nameof(IsReady));
@@ -328,13 +421,13 @@ public sealed class ImportDraftViewModel : ObservableObject
                 options.Add((DayChoice.SameAs(row.Day), SameAsTitle(row.Day)));
             }
         }
+        // Pinned projects first, then the recent ones.
         foreach (var project in KnownProjects)
         {
             options.Add((DayChoice.Existing(project.Id), IsOnConnectedDrive(project)
                 ? $"{project.Name} · {project.StartDay.FolderDate}"
                 : Loc.F("{0} · {1} (drive not connected)", project.Name, project.StartDay.FolderDate)));
         }
-        options.Add((DayChoice.Skip, Loc.T("Skip for now")));
         return options;
     }
 
@@ -394,53 +487,61 @@ public sealed class ImportDraftViewModel : ObservableObject
 
     public bool IsReady => BlockingReason is null;
 
-    /// <summary>Why Import is disabled, if it is.</summary>
+    /// <summary>
+    /// Why Import is disabled, if it is: no day is ticked. Then the first day that can't be imported says why, or,
+    /// when every day could be, the panel asks to tick them.
+    /// </summary>
     public string? BlockingReason
     {
         get
         {
-            var importsSomething = false;
-            foreach (var row in Days)
-            {
-                var choice = ChoiceFor(row.Day);
-                switch (choice.Kind)
-                {
-                    case DayChoiceKind.Unassigned:
-                        return Loc.F("Choose a project for {0}.", row.Day.FolderDate);
-                    case DayChoiceKind.Skip:
-                        continue;
-                    case DayChoiceKind.Other when OtherFolderFor(row.Day) is null:
-                        return Loc.F("Choose a folder for {0}.", row.Day.FolderDate);
-                    case DayChoiceKind.NewShoot when row.ShootName.Trim().Length == 0:
-                        return Loc.F("Type a name for the multi-day shoot ({0}).", row.Day.FolderDate);
-                    case DayChoiceKind.NewProject or DayChoiceKind.NewInShoot or DayChoiceKind.NewShoot or DayChoiceKind.Other or DayChoiceKind.InFolder when ProjectNameFor(row.Day).Length == 0:
-                        return Loc.F("Type a name for the new project ({0}).", row.Day.FolderDate);
-                    case DayChoiceKind.SameAs when choice.Owner is ShootDay owner && Root(owner) is null:
-                        return Loc.F("Choose a project for {0}.", owner.FolderDate);
-                    case DayChoiceKind.SameAs when choice.Owner is ShootDay owner && Root(owner) is ShootDay root
-                                                && ChoiceFor(root).IsNewProject && ProjectNameFor(root).Length == 0:
-                        return Loc.F("Type a name for the new project ({0}).", root.FolderDate);
-                    case DayChoiceKind.SameAs when choice.Owner is ShootDay owner && Root(owner) is ShootDay root
-                                                && ChoiceFor(root) is { Kind: DayChoiceKind.Existing } existing
-                                                && KnownProjects.FirstOrDefault(p => p.Id == existing.ProjectId) is { } followed
-                                                && !IsAvailable(followed, row.Summary):
-                        return Loc.F("“{0}” is on a drive that isn’t connected. Connect it or choose another project.", followed.Name);
-                    case DayChoiceKind.Existing:
-                        var project = KnownProjects.FirstOrDefault(p => p.Id == choice.ProjectId);
-                        if (project is not null && !IsAvailable(project, row.Summary))
-                        {
-                            return Loc.F("“{0}” is on a drive that isn’t connected. Connect it or choose another project.", project.Name);
-                        }
-                        break;
-                }
-                importsSomething = true;
-            }
-            return importsSomething ? null : Loc.T("Every date is skipped.");
+            if (Days.Any(row => IsIncluded(row.Day))) return null;
+            if (Days.Any(row => Problem(row.Day) is null)) return Loc.T("Tick the dates to import.");
+            return Days.Select(row => Problem(row.Day)).FirstOrDefault(problem => problem is not null);
         }
     }
 
+    /// <summary>Why a day can't be imported (or ticked) yet, or null when it can.</summary>
+    internal string? Problem(ShootDay day)
+    {
+        var row = Days.FirstOrDefault(r => r.Day == day);
+        if (row is null) return null;
+        var choice = ChoiceFor(row.Day);
+        switch (choice.Kind)
+        {
+            case DayChoiceKind.Unassigned:
+                return Loc.F("Choose a project for {0}.", row.Day.FolderDate);
+            case DayChoiceKind.Other when OtherFolderFor(row.Day) is null:
+                return Loc.F("Choose a folder for {0}.", row.Day.FolderDate);
+            case DayChoiceKind.NewShoot when row.ShootName.Trim().Length == 0:
+                return Loc.F("Type a name for the multi-day shoot ({0}).", row.Day.FolderDate);
+            case DayChoiceKind.NewProject or DayChoiceKind.NewInShoot or DayChoiceKind.NewShoot or DayChoiceKind.Other or DayChoiceKind.InFolder when ProjectNameFor(row.Day).Length == 0:
+                return Loc.F("Type a name for the new project ({0}).", row.Day.FolderDate);
+            case DayChoiceKind.SameAs when choice.Owner is ShootDay owner && Root(owner) is null:
+                return Loc.F("Choose a project for {0}.", owner.FolderDate);
+            // A day "Same as" a new project can be imported once that project could be (named, its folders picked).
+            case DayChoiceKind.SameAs when choice.Owner is ShootDay owner && Root(owner) is ShootDay root
+                                        && ChoiceFor(root).IsNewProject && Problem(root) is { } rootProblem:
+                return rootProblem;
+            case DayChoiceKind.SameAs when choice.Owner is ShootDay owner && Root(owner) is ShootDay root
+                                        && ChoiceFor(root) is { Kind: DayChoiceKind.Existing } existing
+                                        && KnownProjects.FirstOrDefault(p => p.Id == existing.ProjectId) is { } followed
+                                        && !IsAvailable(followed, row.Summary):
+                return Loc.F("“{0}” is on a drive that isn’t connected. Connect it or choose another project.", followed.Name);
+            case DayChoiceKind.Existing:
+                var project = KnownProjects.FirstOrDefault(p => p.Id == choice.ProjectId);
+                if (project is not null && !IsAvailable(project, row.Summary))
+                {
+                    return Loc.F("“{0}” is on a drive that isn’t connected. Connect it or choose another project.", project.Name);
+                }
+                break;
+        }
+        return null;
+    }
+
     /// <summary>
-    /// The project for every day that isn't skipped. A new project starts on its earliest day; its photos and videos go to
+    /// The project for every ticked day. A new project starts on its earliest ticked day (a ticked day can be "Same as" an
+    /// unticked one: its project is made all the same); its photos and videos go to
     /// their default places (<paramref name="photosRoot"/>, <paramref name="videosRoot"/>) or the folders chosen for them,
     /// and into its shoot's folder for a multi-day shoot. Null if a folder isn't available.
     /// </summary>
@@ -448,7 +549,7 @@ public sealed class ImportDraftViewModel : ObservableObject
     {
         var result = new Dictionary<ShootDay, ProjectInfo>();
         var newProjectDays = new Dictionary<ShootDay, List<ShootDay>>();
-        foreach (var row in Days)
+        foreach (var row in Days.Where(row => IsIncluded(row.Day)))
         {
             var choice = ChoiceFor(row.Day);
             switch (choice.Kind)
@@ -521,6 +622,7 @@ public sealed class DayRowViewModel : ObservableObject
         _owner = owner;
         Summary = summary;
         FinishShootCommand = new RelayCommand(FinishShoot);
+        PinCommand = new RelayCommand(() => _owner.TogglePin(Day), () => CanTogglePin);
     }
 
     public DaySummary Summary { get; }
@@ -542,6 +644,38 @@ public sealed class DayRowViewModel : ObservableObject
     }
 
     public ObservableCollection<ChoiceOption> Options { get; } = [];
+
+    /// <summary>The day's tick box (1.5): only ticked days are imported; the others are offered again next time.</summary>
+    public bool IsIncluded
+    {
+        get => _owner.IsIncluded(Day);
+        set
+        {
+            if (value != _owner.IsIncluded(Day)) _owner.SetIncluded(Day, value);
+            else OnPropertyChanged();
+        }
+    }
+
+    /// <summary>A day can be ticked once it can be imported: it has a project, with a name if it's new.</summary>
+    public bool CanInclude => _owner.Problem(Day) is null;
+
+    /// <summary>The tick box's tooltip: why the day can't be ticked yet, or what ticking does.</summary>
+    public string IncludeToolTip => _owner.Problem(Day) ?? Loc.T("Import this date. Dates left unticked are offered again next time.");
+
+    /// <summary>The pin button (1.5) is shown for a known project and for a new one (pinned once it's made).</summary>
+    public bool ShowsPin => _owner.ChoiceFor(Day) is { Kind: DayChoiceKind.Existing } or { IsNewProject: true };
+
+    public bool IsPinned => _owner.IsPinned(Day);
+
+    public bool CanTogglePin => ShowsPin && (IsPinned || _owner.CanPinMore);
+
+    public string PinToolTip =>
+        IsPinned ? Loc.T("Unpin this project")
+        : !_owner.CanPinMore ? Loc.F("Up to {0} projects can be pinned. Unpin one first.", ImportDraftViewModel.MaxPinned)
+        : _owner.ChoiceFor(Day).IsNewProject ? Loc.T("Pin this project once it’s imported, to offer it on every date")
+        : Loc.T("Pin this project, to offer it on every date");
+
+    public RelayCommand PinCommand { get; }
 
     /// <summary>Bound to the project picker's SelectedValue.</summary>
     public DayChoice? Choice
@@ -663,10 +797,13 @@ public sealed class DayRowViewModel : ObservableObject
                      nameof(ShowsPhotoPlace), nameof(ShowsVideoPlace), nameof(PhotoPlaceText), nameof(VideoPlaceText),
                      nameof(FinishShootTitle),
                      nameof(ShootFinishedText), nameof(ShootFinished), nameof(CanFinishShoot),
+                     nameof(IsIncluded), nameof(CanInclude), nameof(IncludeToolTip),
+                     nameof(ShowsPin), nameof(IsPinned), nameof(CanTogglePin), nameof(PinToolTip),
                  })
         {
             OnPropertyChanged(name);
         }
+        PinCommand.RaiseCanExecuteChanged();
     }
 }
 
@@ -839,6 +976,8 @@ public sealed record HistoryEntry
     public int FailedFiles { get; init; }
     public string? Message { get; init; }
     public string? FolderPath { get; init; }
+    /// <summary>The projects the import went into (1.5), to pin them from Recent. Null for older entries.</summary>
+    public List<Guid>? ProjectIds { get; init; }
 
     [JsonIgnore]
     public string Summary => (Kind, Outcome) switch
@@ -857,7 +996,10 @@ public sealed record HistoryEntry
     };
 }
 
-public sealed class HistoryItemViewModel(HistoryEntry entry, ICommand open) : ObservableObject
+/// <summary>How an entry in Recent can be pinned (1.5): its projects all pinned or not, and room for them if not.</summary>
+public sealed record PinState(bool IsPinned, bool CanPin, ICommand Toggle);
+
+public sealed class HistoryItemViewModel(HistoryEntry entry, ICommand open, PinState? pin = null) : ObservableObject
 {
     public HistoryEntry Entry { get; } = entry;
     public string Title => Entry.Title;
@@ -866,6 +1008,18 @@ public sealed class HistoryItemViewModel(HistoryEntry entry, ICommand open) : Ob
     public Outcome Outcome => Entry.Outcome;
     public bool IsMigration => Entry.Kind == HistoryKind.Migration;
     public ICommand OpenCommand { get; } = open;
+
+    /// <summary>Imports into known projects can pin them; older entries and year moves can't.</summary>
+    public bool ShowsPin => pin is not null;
+    public bool IsPinned => pin?.IsPinned ?? false;
+    public bool CanTogglePin => pin is { } state && (state.IsPinned || state.CanPin);
+    public ICommand? PinCommand => pin?.Toggle;
+
+    public string PinToolTip =>
+        pin is null ? ""
+        : pin.IsPinned ? Loc.T("Unpin this project")
+        : pin.CanPin ? Loc.T("Pin this project, to offer it on every date")
+        : Loc.F("Up to {0} projects can be pinned. Unpin one first.", ImportDraftViewModel.MaxPinned);
 }
 
 public static class Relative

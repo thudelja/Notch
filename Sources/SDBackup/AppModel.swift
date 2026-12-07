@@ -308,6 +308,7 @@ final class AppModel: ObservableObject {
         return ImportDraft(
             volume: volume,
             analysis: analysis,
+            pinnedProjects: pinnedProjects,
             recentProjects: library.recentProjects(limit: 2),
             openShoots: library.shoots.open,
             cameraNames: names
@@ -349,6 +350,7 @@ final class AppModel: ObservableObject {
         for name in shoots.started { library.shoots.start(name) }
         for name in shoots.continued { library.shoots.markUsed(name) }
         for folder in draft.foldersUsed { library.shoots.remember(folder) }
+        pin(draft.newProjectsToPin(projects))
         drafts.removeAll { $0.id == draft.id }
         guard !plan.items.isEmpty else { return }
 
@@ -361,6 +363,56 @@ final class AppModel: ObservableObject {
 
         importQueue.append(ImportJob(volume: draft.volume, plan: plan, projects: used, primaryFolder: primaryFolder))
         startNextImport()
+    }
+
+    // MARK: - Pinned projects (1.5)
+
+    /// The pinned projects Notch knows, most recently pinned first. (A new project is known once it's imported.)
+    var pinnedProjects: [ProjectInfo] {
+        settings.pinnedProjects.compactMap { library.project(id: $0) }
+    }
+
+    func isPinned(_ id: UUID) -> Bool { settings.pinnedProjects.contains(id) }
+
+    /// Pins or unpins a known project from the import panel.
+    func togglePin(_ id: UUID) {
+        if isPinned(id) { unpin([id]) } else { pin([id]) }
+    }
+
+    /// Pins projects, as many as there is room for (up to `ImportDraft.maxPinned`).
+    func pin(_ ids: [UUID]) {
+        let room = max(0, ImportDraft.maxPinned - pinnedProjects.count)
+        let adding = Array(ids.filter { !isPinned($0) }.prefix(room))
+        guard !adding.isEmpty else { return }
+        settings.pinnedProjects = adding + settings.pinnedProjects
+        pinsChanged()
+    }
+
+    func unpin(_ ids: [UUID]) {
+        settings.pinnedProjects.removeAll { ids.contains($0) }
+        pinsChanged()
+    }
+
+    /// Open import panels offer the new pins. (Recent reads them from the settings.)
+    private func pinsChanged() {
+        let pinned = pinnedProjects
+        for draft in drafts { draft.pinnedProjects = pinned }
+    }
+
+    /// Recent › pin: the import's projects, pinned or unpinned together. Nil for entries without known projects.
+    func pinnableProjects(_ entry: HistoryEntry) -> [UUID]? {
+        guard entry.kind != .migration, let ids = entry.projectIDs, !ids.isEmpty,
+              ids.allSatisfy({ library.project(id: $0) != nil }) else { return nil }
+        return ids
+    }
+
+    /// Whether Recent's pin can pin these projects: they fit, or they're all pinned already (to unpin).
+    func canPin(_ ids: [UUID]) -> Bool {
+        ids.allSatisfy(isPinned) || pinnedProjects.count + ids.filter({ !isPinned($0) }).count <= ImportDraft.maxPinned
+    }
+
+    func togglePins(_ ids: [UUID]) {
+        if ids.allSatisfy(isPinned) { unpin(ids) } else { pin(ids) }
     }
 
     // MARK: - Step 3: copy
@@ -445,6 +497,8 @@ final class AppModel: ObservableObject {
             }
             library.saveLedger(ledger, forCard: job.volume.cardID)
             library.markUsed(job.projects)
+            // A new project pinned in the panel is known now: open panels offer it.
+            if job.projects.contains(where: { isPinned($0.id) }) { pinsChanged() }
             importSucceeded(job, result: result)
         case .failure(let error):
             importFailed(job, error: error)
@@ -465,7 +519,7 @@ final class AppModel: ObservableObject {
         handOffPhotos(result)
 
         if result.isComplete {
-            record(.completed, title: job.title, volume: job.volume, result: result, folder: job.primaryFolder)
+            record(.completed, title: job.title, volume: job.volume, result: result, folder: job.primaryFolder, projects: job.projects)
             notify(String(localized: "Import complete"), String(localized: "Copied \(copied) from “\(job.volume.name)” into \(job.title)."))
             let moreForThisCard = importQueue.contains { $0.volume.id == job.volume.id }
                 || drafts.contains { $0.volume.id == job.volume.id }
@@ -473,7 +527,7 @@ final class AppModel: ObservableObject {
                 eject(job.volume, announce: true)
             }
         } else {
-            record(.completedWithErrors, title: job.title, volume: job.volume, result: result, folder: job.primaryFolder)
+            record(.completedWithErrors, title: job.title, volume: job.volume, result: result, folder: job.primaryFolder, projects: job.projects)
             notify(
                 String(localized: "Import finished with problems"),
                 Plural.text(
@@ -536,9 +590,10 @@ final class AppModel: ObservableObject {
         volume: VolumeInfo,
         result: BackupResult?,
         folder: URL?,
-        message: String? = nil
+        message: String? = nil,
+        projects: [ProjectInfo] = []
     ) {
-        let entry = HistoryEntry(
+        var entry = HistoryEntry(
             title: title,
             cardName: volume.name,
             cardID: volume.cardID,
@@ -552,6 +607,7 @@ final class AppModel: ObservableObject {
             folderPath: folder?.path,
             kind: .cardImport
         )
+        entry.projectIDs = projects.isEmpty ? nil : projects.map(\.id)
         appendHistory(entry)
     }
 

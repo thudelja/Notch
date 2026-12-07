@@ -57,6 +57,8 @@ struct HistoryEntry: Identifiable, Codable, Equatable {
     let folderPath: String?
     /// `nil` for entries saved before moving years existed; those are card imports.
     var kind: Kind? = nil
+    /// The projects the import went into (1.5), to pin them from Recent. `nil` for older entries.
+    var projectIDs: [UUID]? = nil
 
     enum Kind: String, Codable {
         case cardImport

@@ -5,8 +5,8 @@
 Aplikacija za menijsko vrstico v macOS, ki kartice SD uvozi naravnost v urejene mape projektov.
 
 Vstavite kartico. Notch jo prebere, ugotovi datume snemanja in uporabljene fotoaparate ter vpraša,
-kateremu projektu pripada vsak datum snemanja: novemu projektu, dnevu večdnevnega snemanja ali enemu
-od zadnjih dveh projektov. Nato fotografije in videoposnetke kopira v prave mape let, mesecev,
+kateremu projektu pripada vsak datum snemanja: novemu projektu, dnevu večdnevnega snemanja, pripetemu
+projektu ali enemu od zadnjih dveh projektov. Datume, ki jih želite uvoziti, obkljukate. Nato fotografije in videoposnetke kopira v prave mape let, mesecev,
 projektov in fotoaparatov, vsake na svoje mesto, in preveri vsako kopijo.
 
 Notch govori **slovensko** in **angleško** (*in English*: [README.md](README.md)). Sledi jeziku
@@ -122,8 +122,16 @@ je nastal, in ko mu dodate dan, gredo datoteke še vedno v njegovo mapo.
    - **Enako kot prejšnji dan**: kamor gre datum nad njim (nov ali obstoječ projekt, večdnevno
      snemanje ali mapa), za snemanje, ki traja čez polnoč
    - **Enako kot** drug nov projekt na tej kartici
-   - enega od **zadnjih dveh projektov**
-   - **Zaenkrat preskoči**
+   - **pripet projekt**, nato enega od **zadnjih dveh projektov**
+
+   **Obkljukajte datume, ki jih želite uvoziti.** Vsak datum je na začetku neobkljukan in se obkljuka
+   sam, ko ima projekt: ko vpišete ime novega projekta ali izberete projekt. Če datum odkljukate, ostane
+   na kartici in se ponudi znova naslednjič. Datumi brez imena se nikoli ne kopirajo in ne ustavijo
+   uvoza ostalih.
+
+   **Pripnite projekt**, da je ponujen ob vsakem datumu, dokler ga ne odpnete, in ne le, dokler je
+   med zadnjima dvema: kliknite žebljiček ob projektu datuma (nov projekt se pripne, ko je uvožen) ali
+   ob uvozu v razdelku **Nedavno**. Pripetih je lahko največ 10 projektov.
 
    Privzeto gredo vsi datumi v en nov projekt. Pod datumi preverite **imena map fotoaparatov**.
    Prebrana so iz datotek (`Canon EOS R5` → `R5`, `ILCE-7M4` → `A7 IV`) in jih lahko spremenite.

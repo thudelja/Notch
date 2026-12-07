@@ -11,8 +11,8 @@ s projekti na SSD-ju exFAT deluje na obeh. V slovenščini ali angleščini (*in
   SD s kljukico), da odprete podokno v slogu hitrih nastavitev sistema Windows 11. Z desnim klikom
   odprete meni.
 - Ko vstavite kartico, prebere datume snemanja in fotoaparate, pokaže obvestilo, podokno pa vpraša,
-  kateremu projektu pripada vsak datum snemanja (novemu projektu, dnevu večdnevnega snemanja ali enemu
-  od zadnjih dveh projektov).
+  kateremu projektu pripada vsak datum snemanja (novemu projektu, dnevu večdnevnega snemanja, pripetemu
+  projektu ali enemu od zadnjih dveh projektov). Datume, ki jih želite uvoziti, obkljukate.
 - Fotografije kopira v `Projects\2026\Foto\11 november\02.11.2026 Ime\<Fotoaparat>\`, videoposnetke pa
   v `Projects\2026\Video\11 november\02.11.2026 Ime\Posnetki\<Fotoaparat>\` (ter `Projekt`, `Viri`,
   `Izvoz`) ali vsake v svojo mapo in s svojo strukturo, vsako datoteko preveri s SHA-256, nikoli ne
@@ -86,7 +86,9 @@ Podokno od zgoraj navzdol prikazuje:
   odprejo mapo s projekti, nastavitve in dnevnik.
 - **Uvoz:** vrstica za vsak datum snemanja z izbiro projekta (Izberite projekt …, Nov projekt, Novo
   večdnevno snemanje …, Nov v „…“ za vsako odprto večdnevno snemanje, V „…“ za vsako zapomnjeno mapo,
-  Enako kot prejšnji dan, Enako kot drug nov projekt, zadnja dva projekta ali Zaenkrat preskoči) ter imena map fotoaparatov.
+  Enako kot prejšnji dan, Enako kot drug nov projekt, pripeti projekti, nato zadnja dva projekta), kljukica za uvoz
+  datuma (obkljuka se sama, ko ima datum projekt z imenom; neobkljukani datumi se ponudijo znova naslednjič), žebljiček,
+  s katerim je projekt ponujen ob vsakem datumu (največ 10; tudi ob vsakem uvozu v Nedavno), ter imena map fotoaparatov.
   **Izberite projekt …**
   postavi projekt v katero koli mapo, ne da bi spremenili nastavitve: vpraša za mapo za fotografije in
   mapo za videoposnetke (če drugo okno zaprete, ostanejo videoposnetki na običajnem mestu); **Nova mapa

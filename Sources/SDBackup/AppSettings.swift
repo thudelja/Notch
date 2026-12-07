@@ -38,6 +38,7 @@ final class AppSettings: ObservableObject {
         static let photoApp = "photoApp"
         static let lastMigration = "lastMigrationPath"
         static let language = "language"
+        static let pinnedProjects = "pinnedProjects"
         /// Read by macOS at launch to pick the app's language.
         static let appleLanguages = "AppleLanguages"
     }
@@ -69,6 +70,10 @@ final class AppSettings: ObservableObject {
     /// The app new photos are opened in after an import.
     @Published var photoApp: PhotoApp {
         didSet { defaults.set(photoApp.rawValue, forKey: Key.photoApp) }
+    }
+    /// Pinned projects (1.5), most recently pinned first: offered on every date in the import panel.
+    @Published var pinnedProjects: [UUID] {
+        didSet { defaults.set(pinnedProjects.map(\.uuidString), forKey: Key.pinnedProjects) }
     }
     /// "" follows the Mac's language; "en" or "sl" picks one. macOS applies it when Notch next starts.
     @Published var language: String {
@@ -104,6 +109,7 @@ final class AppSettings: ObservableObject {
         ejectWhenDone = defaults.bool(forKey: Key.eject)
         notificationsEnabled = defaults.bool(forKey: Key.notifications)
         photoApp = PhotoApp(rawValue: defaults.string(forKey: Key.photoApp) ?? "") ?? .none
+        pinnedProjects = (defaults.stringArray(forKey: Key.pinnedProjects) ?? []).compactMap(UUID.init(uuidString:))
         // A language picked for Notch in System Settings › General › Language & Region counts as picked here.
         let picked = defaults.string(forKey: Key.language)
             ?? (defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?[Key.appleLanguages] as? [String])?.first

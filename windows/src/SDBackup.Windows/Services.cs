@@ -127,6 +127,7 @@ public sealed class AppSettings : ObservableObject
         public string? LastMigrationPath { get; init; }
         [JsonConverter(typeof(JsonStringEnumConverter))] public PhotoApp PhotoApp { get; init; } = PhotoApp.None;
         public string? Language { get; init; }
+        public List<Guid>? PinnedProjects { get; init; }
     }
 
     private readonly string? _file;
@@ -140,6 +141,7 @@ public sealed class AppSettings : ObservableObject
     private string? _lastMigrationPath;
     private PhotoApp _photoApp;
     private string _language;
+    private IReadOnlyList<Guid> _pinnedProjects;
 
     /// <param name="file">Null keeps settings in memory only (used by the self-test).</param>
     public AppSettings(string? file)
@@ -156,7 +158,11 @@ public sealed class AppSettings : ObservableObject
         _lastMigrationPath = stored.LastMigrationPath;
         _photoApp = stored.PhotoApp;
         _language = stored.Language is Loc.English or Loc.Slovenian ? stored.Language : "";
+        _pinnedProjects = stored.PinnedProjects ?? [];
     }
+
+    /// <summary>Pinned projects (1.5), most recently pinned first: offered on every date in the import panel.</summary>
+    public IReadOnlyList<Guid> PinnedProjects { get => _pinnedProjects; set => Set(ref _pinnedProjects, value.Distinct().ToList()); }
 
     public string ProjectsFolder { get => _projectsFolder; set => Set(ref _projectsFolder, value); }
 
@@ -254,6 +260,7 @@ public sealed class AppSettings : ObservableObject
                 LastMigrationPath = _lastMigrationPath,
                 PhotoApp = _photoApp,
                 Language = _language.Length > 0 ? _language : null,
+                PinnedProjects = _pinnedProjects.Count > 0 ? [.. _pinnedProjects] : null,
             });
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }

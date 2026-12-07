@@ -126,13 +126,23 @@ struct MenuContentView: View {
             VStack(alignment: .leading, spacing: 8) {
                 ModuleTitle(String(localized: "Recent"))
                 ForEach(Array(model.history.prefix(3))) { entry in
-                    Button {
-                        model.reveal(entry)
-                    } label: {
-                        HistoryRow(entry: entry)
+                    HStack(spacing: 4) {
+                        Button {
+                            model.reveal(entry)
+                        } label: {
+                            HistoryRow(entry: entry)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Show in Finder")
+                        // Pins the import's projects (1.5).
+                        if let ids = model.pinnableProjects(entry) {
+                            let pinned = ids.allSatisfy(model.isPinned)
+                            PinButton(isPinned: pinned, help: PinButton.help(pinned: pinned, canPin: model.canPin(ids), isNew: false)) {
+                                model.togglePins(ids)
+                            }
+                            .disabled(!model.canPin(ids))
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .help("Show in Finder")
                 }
             }
         }
@@ -278,6 +288,13 @@ private struct DayRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
+                // Ticked dates are imported; unticked ones are offered again next time (1.5).
+                Toggle(isOn: included) { EmptyView() }
+                    .toggleStyle(.checkbox)
+                    .labelsHidden()
+                    .disabled(draft.problem(for: summary.day) != nil)
+                    .help(draft.problem(for: summary.day) ?? String(localized: "Import this date. Dates left unticked are offered again next time."))
+                    .accessibilityLabel(Text(verbatim: summary.day.folderDate))
                 Text(summary.day.folderDate)
                     .font(.moduleTitle)
                     .monospacedDigit()
@@ -293,23 +310,36 @@ private struct DayRow: View {
 
             // A menu rather than a picker: "Choose a project…" opens the folder pickers again when it's
             // already chosen, and a day without a project shows it as a greyed hint.
-            Menu {
-                ForEach(draft.options(for: summary.day)) { option in
-                    Button {
-                        choose(option.choice)
-                    } label: {
-                        if option.choice == draft.choice(for: summary.day) {
-                            Label(option.title, systemImage: "checkmark")
-                        } else {
-                            Text(verbatim: option.title)
+            HStack(spacing: 4) {
+                Menu {
+                    ForEach(draft.options(for: summary.day)) { option in
+                        Button {
+                            choose(option.choice)
+                        } label: {
+                            if option.choice == draft.choice(for: summary.day) {
+                                Label(option.title, systemImage: "checkmark")
+                            } else {
+                                Text(verbatim: option.title)
+                            }
                         }
                     }
+                } label: {
+                    Text(verbatim: currentTitle)
+                        .foregroundStyle(draft.choice(for: summary.day) == .unassigned ? .secondary : .primary)
                 }
-            } label: {
-                Text(verbatim: currentTitle)
-                    .foregroundStyle(draft.choice(for: summary.day) == .unassigned ? .secondary : .primary)
+                .accessibilityLabel(Text("Project for \(summary.day.folderDate)"))
+                // Pins the project, to offer it on every date (1.5).
+                if draft.showsPin(for: summary.day) {
+                    let pinned = draft.isPinned(day: summary.day)
+                    PinButton(
+                        isPinned: pinned,
+                        help: PinButton.help(pinned: pinned, canPin: draft.canPinMore, isNew: draft.choice(for: summary.day).isNewProject)
+                    ) {
+                        togglePin()
+                    }
+                    .disabled(!pinned && !draft.canPinMore)
+                }
             }
-            .accessibilityLabel(Text("Project for \(summary.day.folderDate)"))
 
             switch draft.choice(for: summary.day) {
             case .newShoot:
@@ -405,6 +435,22 @@ private struct DayRow: View {
         let current = draft.choice(for: summary.day)
         guard current != .unassigned else { return String(localized: "Choose a project…") }
         return draft.options(for: summary.day).first { $0.choice == current }?.title ?? String(localized: "Choose a project…")
+    }
+
+    private var included: Binding<Bool> {
+        Binding(
+            get: { draft.isIncluded(summary.day) },
+            set: { draft.setIncluded($0, for: summary.day) }
+        )
+    }
+
+    /// A known project is pinned by the app; a new one by the panel, once it's made.
+    private func togglePin() {
+        if case .existing(let id) = draft.choice(for: summary.day) {
+            model.togglePin(id)
+        } else {
+            draft.toggleNewPin(for: summary.day)
+        }
     }
 
     private func choose(_ newChoice: DayChoice) {
@@ -664,6 +710,34 @@ private struct CardRow: View {
         }
         let capacity = volume.capacity.map { Format.bytes($0) + " · " } ?? ""
         return capacity + String(localized: "Not imported yet")
+    }
+}
+
+/// A pin: outlined while not pinned, filled in the accent colour when pinned (1.5).
+private struct PinButton: View {
+    let isPinned: Bool
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isPinned ? "pin.fill" : "pin")
+                .font(.system(size: 12))
+                .foregroundStyle(isPinned ? Color.accentColor : Color.secondary)
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityLabel(Text(verbatim: help))
+    }
+
+    static func help(pinned: Bool, canPin: Bool, isNew: Bool) -> String {
+        if pinned { return String(localized: "Unpin this project") }
+        if !canPin { return String(localized: "Up to \(ImportDraft.maxPinned) projects can be pinned. Unpin one first.") }
+        return isNew
+            ? String(localized: "Pin this project once it’s imported, to offer it on every date")
+            : String(localized: "Pin this project, to offer it on every date")
     }
 }
 

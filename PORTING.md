@@ -380,11 +380,29 @@ per card for files without camera info.
    - **Same as the previous day** (1.4.2), for every day but the first, right after New project:
      the project of the day listed above, whatever it is (new of any kind, existing, a shoot or a
      folder), following that day's own "Same as". Titled "Same as the previous day (“<name>”)" when
-     the project has a name. Not offered when the day above is skipped or undecided.
+     the project has a name. Not offered when the day above is undecided.
    - **Same as** another day's new project on this card (of any kind).
-   - One of the **2 most recently used projects**.
+   - The **pinned projects** (1.5), most recently pinned first, then the **2 most recently used
+     projects** that aren't pinned.
    - **Choose a project…** (first; section 2.7) and **In “<folder>”** for each remembered folder.
-   - **Skip for now**: not imported, offered again next time.
+
+   **Ticks (1.5)** replace "Skip for now". Each day has a tick box; only ticked days are imported,
+   and unticked days are not recorded, so they're offered again next time. Every day starts unticked.
+   A day can be ticked only while it can be imported (`problem(day)` is nil: it has a project, a new
+   one has its name, Other… has its folders, the project's drive is connected; a "Same as" day
+   inherits the problem of the day it follows). A day is ticked by itself when it becomes importable
+   (a name typed, a project chosen), and when the user chooses a project for it even if it was
+   importable already; it is unticked when it stops being importable. A ticked day can be "Same as"
+   an unticked one: that project is made all the same, starting on its earliest ticked day. Import
+   is enabled when at least one day is ticked; otherwise the panel shows the first day's problem, or
+   "Tick the dates to import." when every day could be imported.
+
+   **Pins (1.5).** A pin button next to the day's project pins or unpins it: a known project at
+   once, a new project when the import starts (it then appears once the import has saved it). Each
+   Recent entry of a card import has a pin for its projects (pinned or unpinned together; the entry
+   stores `projectIDs`). At most **10** projects are pinned; the pin is disabled at the limit, with a
+   tooltip saying to unpin one first. Pins never expire. They are stored, most recent first, in the
+   settings (`pinnedProjects`: UUID strings on the Mac, a GUID list in `settings.json` on Windows).
 
    Below the days, the user can edit the **camera folder names**.
 4. **Resolve projects.** A new project starts on the **earliest** day assigned to it and is
@@ -528,7 +546,7 @@ These hold paths or IDs that only make sense on one computer. They are not share
 | Project cache | `…/SD Backup/projects.json` | `{"formatVersion": 2, "projects": [...]}`, same project objects as 7.1 |
 | Import records | `…/SD Backup/Imports/<card ID>.json` | section 7.3 |
 | Multi-day shoots | `…/SD Backup/series.json` | `[{id, name, started, lastUsed, finished}]` (section 2.5) |
-| Settings, camera names, history | UserDefaults (`destinationPath`, `videosPath`, `autoBackupEnabled`, `cardDetection`, `verifyCopies`, `ejectWhenDone`, `notificationsEnabled`, `photoApp`, `lastMigrationPath`, `language`, `AppleLanguages`, `cameraModelAliases`, `cameraCardAliases`, `importHistory`) | |
+| Settings, camera names, history | UserDefaults (`destinationPath`, `videosPath`, `autoBackupEnabled`, `cardDetection`, `verifyCopies`, `ejectWhenDone`, `notificationsEnabled`, `photoApp`, `lastMigrationPath`, `language`, `pinnedProjects`, `AppleLanguages`, `cameraModelAliases`, `cameraCardAliases`, `importHistory`) | |
 | Log | `~/Library/Logs/SD Backup/backups.log` | plain text |
 
 The Mac folders keep the app's earlier name, SD Backup, so existing data carries over. The Mac app's

@@ -102,6 +102,12 @@
                                     <DataTemplate>
                                         <StackPanel Margin="0,0,0,12">
                                             <DockPanel>
+                                                <!-- Ticked dates are imported; unticked ones are offered again next time (1.5). -->
+                                                <CheckBox DockPanel.Dock="Left" Style="{StaticResource TickBox}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                          Tag="IncludeDay"
+                                                          IsChecked="{Binding IsIncluded, Mode=TwoWay}" IsEnabled="{Binding CanInclude}"
+                                                          ToolTip="{Binding IncludeToolTip}" ToolTipService.ShowOnDisabled="True"
+                                                          AutomationProperties.Name="{Binding DateText}" />
                                                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionText}" Text="{Binding Counts}" />
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Style="{StaticResource TitleText}" Text="{Binding DateText}" />
@@ -110,6 +116,18 @@
                                                 </StackPanel>
                                             </DockPanel>
                                             <Grid Margin="0,6,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <!-- Pins the project, to offer it on every date (1.5). -->
+                                                <Button Grid.Column="1" Style="{StaticResource IconButton}" Background="Transparent" Margin="4,0,0,0"
+                                                        Width="32" Height="32" Tag="PinDay"
+                                                        Command="{Binding PinCommand}" ToolTip="{Binding PinToolTip}" ToolTipService.ShowOnDisabled="True"
+                                                        AutomationProperties.Name="{Binding PinToolTip}"
+                                                        Visibility="{Binding ShowsPin, Converter={StaticResource BoolToVisible}}">
+                                                    <TextBlock Style="{StaticResource PinGlyph}" />
+                                                </Button>
                                                 <ComboBox Style="{StaticResource PickerBox}" MinHeight="32"
                                                           AutomationProperties.Name="{l:T 'Choose a project…'}"
                                                           ItemsSource="{Binding Options}"
@@ -122,7 +140,7 @@
                                                     </ComboBox.ItemTemplate>
                                                 </ComboBox>
                                                 <!-- No project yet: a greyed hint, not an entry. -->
-                                                <TextBlock Style="{StaticResource BodyText}" Margin="11,0,30,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                                                <TextBlock Grid.Column="0" Style="{StaticResource BodyText}" Margin="11,0,30,0" VerticalAlignment="Center" IsHitTestVisible="False"
                                                            Foreground="{DynamicResource TextTertiaryBrush}" Text="{l:T 'Choose a project…'}"
                                                            Visibility="{Binding IsUnassigned, Converter={StaticResource BoolToVisible}}" />
                                             </Grid>
@@ -144,7 +162,7 @@
                                             </StackPanel>
 
                                             <!-- Other…: a "date name" folder in the picked folders, or the files straight into them -->
-                                            <CheckBox Style="{StaticResource ToggleSwitch}" Margin="0,8,0,0" IsChecked="{Binding NewFolder}"
+                                            <CheckBox Style="{StaticResource ToggleSwitch}" Margin="0,8,0,0" IsChecked="{Binding NewFolder}" Tag="NewFolderSwitch"
                                                       Visibility="{Binding IsOther, Converter={StaticResource BoolToVisible}}"
                                                       ToolTip="{l:T 'Off: the files go straight into the folders you picked, in their camera folders.'}">
                                                 <TextBlock Style="{StaticResource BodyText}" Text="{l:T 'New folder for this project'}" />
@@ -345,6 +363,16 @@
                         <ItemsControl ItemsSource="{Binding Recent}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
+                                    <DockPanel>
+                                    <!-- Pins the import's project (1.5). -->
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Background="Transparent" VerticalAlignment="Center"
+                                            Margin="4,0,0,0" Tag="PinRecent"
+                                            Command="{Binding PinCommand}" IsEnabled="{Binding CanTogglePin}"
+                                            ToolTip="{Binding PinToolTip}" ToolTipService.ShowOnDisabled="True"
+                                            AutomationProperties.Name="{Binding PinToolTip}"
+                                            Visibility="{Binding ShowsPin, Converter={StaticResource BoolToVisible}}">
+                                        <TextBlock Style="{StaticResource PinGlyph}" />
+                                    </Button>
                                     <Button Style="{StaticResource RowButton}" Command="{Binding OpenCommand}" ToolTip="{l:T 'Open the folder'}">
                                         <DockPanel>
                                             <TextBlock DockPanel.Dock="Left" Style="{StaticResource IconText}" Width="26" Margin="0,0,6,0"
@@ -360,6 +388,7 @@
                                             </StackPanel>
                                         </DockPanel>
                                     </Button>
+                                    </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
