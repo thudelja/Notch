@@ -295,7 +295,6 @@ private struct DayRow: View {
                 Toggle(isOn: included) { EmptyView() }
                     .toggleStyle(.checkbox)
                     .labelsHidden()
-                    .disabled(draft.problem(for: summary.day) != nil)
                     .help(draft.problem(for: summary.day) ?? String(localized: "Import this date. Dates left unticked are offered again next time."))
                     .accessibilityLabel(Text(verbatim: summary.day.folderDate))
                 Text(summary.day.folderDate)
@@ -351,11 +350,11 @@ private struct DayRow: View {
                 TextField("Name of this day’s project, e.g. the model", text: name)
                     .textFieldStyle(.roundedBorder)
             case .newInShoot(let id):
-                TextField("New project name", text: name)
+                TextField("New project name (optional)", text: name)
                     .textFieldStyle(.roundedBorder)
                 finishRow(id)
             case .newProject:
-                TextField("New project name", text: name)
+                TextField("New project name (optional)", text: name)
                     .textFieldStyle(.roundedBorder)
             case .other:
                 otherRows()
@@ -372,13 +371,8 @@ private struct DayRow: View {
     /// videos go. (To pick other folders, choose Other… again.)
     @ViewBuilder
     private func otherRows() -> some View {
-        if draft.newFolder(for: summary.day) {
-            TextField("New project name", text: name)
-                .textFieldStyle(.roundedBorder)
-        } else {
-            TextField("New project name (optional)", text: name)
-                .textFieldStyle(.roundedBorder)
-        }
+        TextField("New project name (optional)", text: name)
+            .textFieldStyle(.roundedBorder)
         Toggle("New folder for this project", isOn: newFolder)
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -442,7 +436,7 @@ private struct DayRow: View {
 
     private var included: Binding<Bool> {
         Binding(
-            get: { draft.isIncluded(summary.day) },
+            get: { draft.isTicked(summary.day) },
             set: { draft.setIncluded($0, for: summary.day) }
         )
     }

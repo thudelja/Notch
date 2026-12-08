@@ -195,7 +195,7 @@ public struct FolderStructure: Codable, Hashable, Sendable {
         }
     }
 
-    /// "02.11.2026 Ana Wedding" with the standard project level.
+    /// "02.11.2026 Ana Wedding" with the standard project level; "02.11.2026" for a project named with its date (or not named).
     public static func projectFolderName(name: String, startDay: ShootDay, level: FolderLevel = .project()) -> String {
         let date: String
         switch level.dateFormat ?? .dayMonthYear {
@@ -203,7 +203,9 @@ public struct FolderStructure: Codable, Hashable, Sendable {
         case .yearMonthDay: date = "\(startDay.year)-\(ShootDay.twoDigits(startDay.month))-\(ShootDay.twoDigits(startDay.day))"
         case .compact: date = "\(startDay.year)\(ShootDay.twoDigits(startDay.month))\(ShootDay.twoDigits(startDay.day))"
         }
-        let safeName = BackupEngine.sanitizedFolderName(name, fallback: "Untitled")
+        // A project without a name (1.5.1) is named with its start date: its folder has only the date.
+        let safeName = BackupEngine.sanitizedFolderName(name, fallback: "")
+        if safeName.isEmpty || safeName == startDay.folderDate { return date }
         return (level.nameOrder ?? .dateFirst) == .nameFirst ? "\(safeName) \(date)" : "\(date) \(safeName)"
     }
 

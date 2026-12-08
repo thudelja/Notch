@@ -87,7 +87,8 @@ Podokno od zgoraj navzdol prikazuje:
 - **Uvoz:** vrstica za vsak datum snemanja z izbiro projekta (Izberite projekt …, Nov projekt, Novo
   večdnevno snemanje …, Nov v „…“ za vsako odprto večdnevno snemanje, V „…“ za vsako zapomnjeno mapo,
   Enako kot prejšnji dan, Enako kot drug nov projekt, pripeti projekti, nato zadnja dva projekta), kljukica za uvoz
-  datuma (obkljuka se sama, ko ima datum projekt z imenom; neobkljukani datumi se ponudijo znova naslednjič), žebljiček,
+  datuma (obkljukate jo lahko kadar koli; obkljuka se sama, ko vpišete ime ali izberete projekt; nov projekt brez imena
+  dobi mapo, imenovano samo po datumu; neobkljukani datumi se ponudijo znova naslednjič), žebljiček,
   s katerim je projekt ponujen ob vsakem datumu (največ 10; tudi ob vsakem uvozu v Nedavno), ter imena map fotoaparatov.
   **Izberite projekt …**
   postavi projekt v katero koli mapo, ne da bi spremenili nastavitve: vpraša za mapo za fotografije in

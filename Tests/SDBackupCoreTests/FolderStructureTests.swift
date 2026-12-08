@@ -125,6 +125,11 @@ final class FolderStructureTests: XCTestCase {
         XCTAssertEqual(FolderStructure.projectFolderName(name: "Ana Wedding", startDay: day, level: .project(dateFormat: .compact)), "20261102 Ana Wedding")
         XCTAssertEqual(FolderStructure.projectFolderName(name: "Ana Wedding", startDay: day, level: .project(nameOrder: .nameFirst)), "Ana Wedding 02.11.2026")
         XCTAssertEqual(FolderStructure.projectFolderName(name: " a/b ", startDay: day, level: .project(dateFormat: .compact, nameOrder: .nameFirst)), "a-b 20261102")
+        // A project without a name is named with its date; its folder has only the date.
+        XCTAssertEqual(FolderStructure.projectFolderName(name: "", startDay: day), "02.11.2026")
+        XCTAssertEqual(FolderStructure.projectFolderName(name: "02.11.2026", startDay: day), "02.11.2026")
+        XCTAssertEqual(FolderStructure.projectFolderName(name: "02.11.2026", startDay: day, level: .project(dateFormat: .yearMonthDay, nameOrder: .nameFirst)), "2026-11-02")
+        XCTAssertEqual(FolderStructure.projectFolderName(name: "02.11.2026", startDay: ShootDay(year: 2026, month: 11, day: 3)), "03.11.2026 02.11.2026")
     }
 
     func testCustomStructureWithoutPhotoVideoOrCameraFolders() async throws {

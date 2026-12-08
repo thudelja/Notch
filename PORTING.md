@@ -66,7 +66,7 @@ Everything goes into a **projects folder** chosen by the user (Mac default:
 | Year | Four digits, from the project's **start day** | `2026` |
 | Branch | `Photo` for photos; `Video` for videos **and audio** | `Video` |
 | Month | Two-digit month, space, English month name (fixed, not localised) | `11 November`, `01 January` |
-| Project folder | Start day as `DD.MM.YYYY`, space, sanitised project name | `02.11.2026 Ana Wedding` |
+| Project folder | Start day as `DD.MM.YYYY`, space, sanitised project name; only the date for a project named with its start date (or not named) | `02.11.2026 Ana Wedding`, `02.11.2026` |
 | Camera folder | Sanitised camera name, fallback `Camera` | `R5`, `A7 IV`, `Zoom H5` |
 | Video subfolders | `Media`, `Project`, `Assets`, `Export`, created when a video project receives files | |
 
@@ -82,7 +82,9 @@ drives get the same folder names:
 
 1. Replace each of `/ \ : * ? " < > |` and every control character with `-`.
 2. Trim whitespace. Remove leading dots, then trailing dots and spaces.
-3. If nothing is left, use the fallback: `Untitled` for projects, `Camera` for cameras.
+3. If nothing is left, use the fallback: `Camera` for cameras. A project with nothing left, or whose
+   name is its start day as `DD.MM.YYYY` (1.5.1: a new project imported without a name is named with
+   its date), gets a folder with only the date (`02.11.2026`, `2026-11-02`, … per its `dateFormat`).
 4. If the part before the first dot is a Windows device name (`CON`, `PRN`, `AUX`, `NUL`,
    `COM1`–`COM9`, `LPT1`–`LPT9`, any case), prefix `_`.
 
@@ -388,14 +390,16 @@ per card for files without camera info.
 
    **Ticks (1.5)** replace "Skip for now". Each day has a tick box; only ticked days are imported,
    and unticked days are not recorded, so they're offered again next time. Every day starts unticked.
-   A day can be ticked only while it can be imported (`problem(day)` is nil: it has a project, a new
-   one has its name, Other… has its folders, the project's drive is connected; a "Same as" day
-   inherits the problem of the day it follows). A day is ticked by itself when it becomes importable
-   (a name typed, a project chosen), and when the user chooses a project for it even if it was
-   importable already; it is unticked when it stops being importable. A ticked day can be "Same as"
-   an unticked one: that project is made all the same, starting on its earliest ticked day. Import
-   is enabled when at least one day is ticked; otherwise the panel shows the first day's problem, or
-   "Tick the dates to import." when every day could be imported.
+   A day can be ticked at any time (1.5.1). It is imported once it can be (`problem(day)` is nil: it
+   has a project, Other… has its folders, a new shoot has its name, the project's drive is connected;
+   a "Same as" day inherits the problem of the day it follows). A new project needs no name: without
+   one it is named with its start date (`DD.MM.YYYY`), and its folder has only the date. A day is
+   ticked by itself when it becomes ready (a project chosen, a new project's name typed, which also
+   ticks the days "Same as" it), and when the user chooses a project for it even if it was ready
+   already; a ticked day stays ticked until the user unticks it. A ticked day can be "Same as" an
+   unticked one: that project is made all the same, starting on its earliest ticked day. Import is
+   enabled when at least one day is ticked and every ticked day can be imported; otherwise the panel
+   shows "Tick the dates to import." (nothing ticked) or the first ticked day's problem.
 
    **Pins (1.5).** A pin button next to the day's project pins or unpins it: a known project at
    once, a new project when the import starts (it then appears once the import has saved it). Each

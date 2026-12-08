@@ -93,7 +93,7 @@ public sealed class ImportDraftViewModel : ObservableObject
     private readonly Dictionary<ShootDay, DayChoice> _beforeOther = new();
     /// <summary>Ticked days: only these are imported (1.5). Unticked days are offered again next time.</summary>
     private readonly HashSet<ShootDay> _included = [];
-    /// <summary>Days that could be imported as last seen, to tick a day when it becomes importable.</summary>
+    /// <summary>Days ready to import as last seen (a project chosen, a name typed for a new one), to tick a day when it becomes ready.</summary>
     private HashSet<ShootDay> _importable = [];
     /// <summary>New projects (by the day that makes them) to pin once they're made.</summary>
     private readonly HashSet<ShootDay> _pinNew = [];
@@ -143,7 +143,7 @@ public sealed class ImportDraftViewModel : ObservableObject
         ImportCommand = new RelayCommand(() => _import(this), () => IsReady);
         NotNowCommand = new RelayCommand(() => _dismiss(this));
         // Every day starts unticked, even one that could already be imported.
-        _importable = Days.Where(row => Problem(row.Day) is null).Select(row => row.Day).ToHashSet();
+        _importable = ReadyDays();
         RefreshOptions();
     }
 
@@ -364,24 +364,34 @@ public sealed class ImportDraftViewModel : ObservableObject
 
     // ------------------------------------------------------------------ Ticks (1.5)
 
+    /// <summary>The day's tick box is ticked. It can be ticked at any time; Import then says what a ticked day still needs.</summary>
+    public bool IsTicked(ShootDay day) => _included.Contains(day);
+
     /// <summary>Ticked and importable: the day is imported.</summary>
     public bool IsIncluded(ShootDay day) => _included.Contains(day) && Problem(day) is null;
 
-    /// <summary>Ticks or unticks a day. A day that can't be imported yet (no name, no project) can't be ticked.</summary>
+    /// <summary>Ticks or unticks a day.</summary>
     public void SetIncluded(ShootDay day, bool value)
     {
-        if (value && Problem(day) is not null) return;
         if (value) _included.Add(day); else _included.Remove(day);
         RefreshOptions();
     }
 
-    /// <summary>Ticks every day that has just become importable (a name typed, a project chosen), and unticks those that no longer are.</summary>
+    /// <summary>
+    /// Days ready to import with nothing left to choose: a project chosen, and a name typed for a new one. (A new project
+    /// may go without a name: it is named with its date. Typing a name ticks it all the same.)
+    /// </summary>
+    private HashSet<ShootDay> ReadyDays() =>
+        Days.Where(row => Problem(row.Day) is null
+                          && !(Root(row.Day) is ShootDay root && ChoiceFor(root).IsNewProject && ProjectNameFor(root).Length == 0))
+            .Select(row => row.Day).ToHashSet();
+
+    /// <summary>Ticks every day that has just become ready (a name typed, a project chosen). A ticked day stays ticked until it's unticked.</summary>
     private void UpdateTicks()
     {
-        var importable = Days.Where(row => Problem(row.Day) is null).Select(row => row.Day).ToHashSet();
-        foreach (var day in importable.Except(_importable)) _included.Add(day);
-        _included.IntersectWith(importable);
-        _importable = importable;
+        var ready = ReadyDays();
+        foreach (var day in ready.Except(_importable)) _included.Add(day);
+        _importable = ready;
     }
 
     private void RefreshOptions()
@@ -488,20 +498,19 @@ public sealed class ImportDraftViewModel : ObservableObject
     public bool IsReady => BlockingReason is null;
 
     /// <summary>
-    /// Why Import is disabled, if it is: no day is ticked. Then the first day that can't be imported says why, or,
-    /// when every day could be, the panel asks to tick them.
+    /// Why Import is disabled, if it is: no day is ticked, or a ticked day can't be imported yet (the first one says why).
     /// </summary>
     public string? BlockingReason
     {
         get
         {
-            if (Days.Any(row => IsIncluded(row.Day))) return null;
-            if (Days.Any(row => Problem(row.Day) is null)) return Loc.T("Tick the dates to import.");
-            return Days.Select(row => Problem(row.Day)).FirstOrDefault(problem => problem is not null);
+            var ticked = Days.Where(row => IsTicked(row.Day)).ToList();
+            if (ticked.Count == 0) return Loc.T("Tick the dates to import.");
+            return ticked.Select(row => Problem(row.Day)).FirstOrDefault(problem => problem is not null);
         }
     }
 
-    /// <summary>Why a day can't be imported (or ticked) yet, or null when it can.</summary>
+    /// <summary>Why a day can't be imported yet, or null when it can. A new project without a name is named with its date.</summary>
     internal string? Problem(ShootDay day)
     {
         var row = Days.FirstOrDefault(r => r.Day == day);
@@ -515,11 +524,9 @@ public sealed class ImportDraftViewModel : ObservableObject
                 return Loc.F("Choose a folder for {0}.", row.Day.FolderDate);
             case DayChoiceKind.NewShoot when row.ShootName.Trim().Length == 0:
                 return Loc.F("Type a name for the multi-day shoot ({0}).", row.Day.FolderDate);
-            case DayChoiceKind.NewProject or DayChoiceKind.NewInShoot or DayChoiceKind.NewShoot or DayChoiceKind.Other or DayChoiceKind.InFolder when ProjectNameFor(row.Day).Length == 0:
-                return Loc.F("Type a name for the new project ({0}).", row.Day.FolderDate);
             case DayChoiceKind.SameAs when choice.Owner is ShootDay owner && Root(owner) is null:
                 return Loc.F("Choose a project for {0}.", owner.FolderDate);
-            // A day "Same as" a new project can be imported once that project could be (named, its folders picked).
+            // A day "Same as" a new project can be imported once that project could be (its folders picked, its shoot named).
             case DayChoiceKind.SameAs when choice.Owner is ShootDay owner && Root(owner) is ShootDay root
                                         && ChoiceFor(root).IsNewProject && Problem(root) is { } rootProblem:
                 return rootProblem;
@@ -585,7 +592,9 @@ public sealed class ImportDraftViewModel : ObservableObject
             // Other… goes to the folders picked for it; other new projects to their default places (a shoot's in its folder).
             var chosen = ownerChoice.IsOther;
             var newFolder = !ownerChoice.IsOther || NewFolderFor(owner);
-            var project = store.NewProject(ProjectNameFor(owner), members.Min(), series,
+            // Without a name, the project is named with its date, and its folder has only the date ("21.11.2026").
+            var name = ProjectNameFor(owner);
+            var project = store.NewProject(name.Length > 0 ? name : members.Min().FolderDate, members.Min(), series,
                 new LibraryStore.Place(photosRoot, chosen ? FolderFor(owner, FolderStructure.Branch.Photo) : null, newFolder),
                 new LibraryStore.Place(videosRoot, chosen ? FolderFor(owner, FolderStructure.Branch.Video) : null, newFolder));
             if (project is null) return null;
@@ -648,18 +657,15 @@ public sealed class DayRowViewModel : ObservableObject
     /// <summary>The day's tick box (1.5): only ticked days are imported; the others are offered again next time.</summary>
     public bool IsIncluded
     {
-        get => _owner.IsIncluded(Day);
+        get => _owner.IsTicked(Day);
         set
         {
-            if (value != _owner.IsIncluded(Day)) _owner.SetIncluded(Day, value);
+            if (value != _owner.IsTicked(Day)) _owner.SetIncluded(Day, value);
             else OnPropertyChanged();
         }
     }
 
-    /// <summary>A day can be ticked once it can be imported: it has a project, with a name if it's new.</summary>
-    public bool CanInclude => _owner.Problem(Day) is null;
-
-    /// <summary>The tick box's tooltip: why the day can't be ticked yet, or what ticking does.</summary>
+    /// <summary>The tick box's tooltip: what the day still needs to be imported, or what ticking does.</summary>
     public string IncludeToolTip => _owner.Problem(Day) ?? Loc.T("Import this date. Dates left unticked are offered again next time.");
 
     /// <summary>The pin button (1.5) is shown for a known project and for a new one (pinned once it's made).</summary>
@@ -705,8 +711,8 @@ public sealed class DayRowViewModel : ObservableObject
     /// <summary>The row asks for the new project's name (a new shoot asks for it with the shoot's name).</summary>
     public bool AsksForName => IsPlainNew || IsInShoot || IsOther;
 
-    /// <summary>Straight into a picked folder, the name may stay empty: the folder's name is used.</summary>
-    public string NameLabel => IsOther && !NewFolder ? Loc.T("Name of the new project (optional)") : Loc.T("Name of the new project");
+    /// <summary>The name may stay empty: the project is named with its date (straight into a picked folder, with the folder's name).</summary>
+    public string NameLabel => Loc.T("Name of the new project (optional)");
 
     /// <summary>Other… shows where its photos and videos go. (To pick other folders, choose Other… again.)</summary>
     public bool ShowsPhotoPlace => IsOther && _owner.HasPhotos;
@@ -797,7 +803,7 @@ public sealed class DayRowViewModel : ObservableObject
                      nameof(ShowsPhotoPlace), nameof(ShowsVideoPlace), nameof(PhotoPlaceText), nameof(VideoPlaceText),
                      nameof(FinishShootTitle),
                      nameof(ShootFinishedText), nameof(ShootFinished), nameof(CanFinishShoot),
-                     nameof(IsIncluded), nameof(CanInclude), nameof(IncludeToolTip),
+                     nameof(IsIncluded), nameof(IncludeToolTip),
                      nameof(ShowsPin), nameof(IsPinned), nameof(CanTogglePin), nameof(PinToolTip),
                  })
         {

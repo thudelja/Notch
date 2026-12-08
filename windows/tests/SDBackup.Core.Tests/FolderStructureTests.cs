@@ -119,6 +119,11 @@ public sealed class FolderStructureTests : Sandbox
         Assert.Equal("20261102 Ana Wedding", FolderStructure.ProjectFolderName("Ana Wedding", Day, ProjectLevel(DateFormats.Compact)));
         Assert.Equal("Ana Wedding 02.11.2026", FolderStructure.ProjectFolderName("Ana Wedding", Day, ProjectLevel(nameOrder: NameOrders.NameFirst)));
         Assert.Equal("a-b 20261102", FolderStructure.ProjectFolderName(" a/b ", Day, ProjectLevel(DateFormats.Compact, NameOrders.NameFirst)));
+        // A project without a name is named with its date; its folder has only the date.
+        Assert.Equal("02.11.2026", FolderStructure.ProjectFolderName("", Day));
+        Assert.Equal("02.11.2026", FolderStructure.ProjectFolderName("02.11.2026", Day));
+        Assert.Equal("2026-11-02", FolderStructure.ProjectFolderName("02.11.2026", Day, ProjectLevel(DateFormats.YearMonthDay, NameOrders.NameFirst)));
+        Assert.Equal("03.11.2026 02.11.2026", FolderStructure.ProjectFolderName("02.11.2026", new ShootDay(2026, 11, 3)));
     }
 
     [Fact]

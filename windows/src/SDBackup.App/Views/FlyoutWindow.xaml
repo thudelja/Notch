@@ -105,7 +105,7 @@
                                                 <!-- Ticked dates are imported; unticked ones are offered again next time (1.5). -->
                                                 <CheckBox DockPanel.Dock="Left" Style="{StaticResource TickBox}" Margin="0,0,8,0" VerticalAlignment="Center"
                                                           Tag="IncludeDay"
-                                                          IsChecked="{Binding IsIncluded, Mode=TwoWay}" IsEnabled="{Binding CanInclude}"
+                                                          IsChecked="{Binding IsIncluded, Mode=TwoWay}"
                                                           ToolTip="{Binding IncludeToolTip}" ToolTipService.ShowOnDisabled="True"
                                                           AutomationProperties.Name="{Binding DateText}" />
                                                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionText}" Text="{Binding Counts}" />

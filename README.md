@@ -120,10 +120,10 @@ with, and adding a day to it still puts the files in its folder.
    - **Same as** another new project on this card
    - a **pinned project**, then one of your **last two projects**
 
-   **Tick the dates to import.** Every date starts unticked and is ticked by itself once it has a
-   project: when you type a new project's name or choose a project. Untick a date to leave it on the
-   card; it's offered again next time. Dates without a name are never copied, and don't stop the
-   others from being imported.
+   **Tick the dates to import.** Every date starts unticked and is ticked by itself when you type a
+   new project's name or choose a project, and you can tick any date yourself at any time. A new
+   project needs no name: without one, its folder is named with the date alone (`21.11.2026`).
+   Untick a date to leave it on the card; it's offered again next time.
 
    **Pin a project** to offer it on every date until you unpin it, not only while it's one of the
    last two: click the pin next to the date's project (a new project is pinned once it's imported),

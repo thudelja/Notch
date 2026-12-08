@@ -165,7 +165,6 @@
 "New in “%@”" = "Nov v „%1$@“";
 "New multi-day shoot…" = "Novo večdnevno snemanje …";
 "New project" = "Nov projekt";
-"New project name" = "Ime novega projekta";
 "New project name (optional)" = "Ime novega projekta (neobvezno)";
 "New projects’ photos get this structure. Existing projects keep their folders." = "Fotografije novih projektov dobijo to strukturo. Obstoječi projekti ohranijo svoje mape.";
 "New projects’ videos get this structure. Existing projects keep their folders." = "Videoposnetki novih projektov dobijo to strukturo. Obstoječi projekti ohranijo svoje mape.";
@@ -268,7 +267,6 @@
 "To “%@”" = "Na „%1$@“";
 "Too many different files with this name already exist in the destination." = "Na cilju že obstaja preveč različnih datotek s tem imenom.";
 "Type a name for the multi-day shoot (%@)." = "Vnesite ime večdnevnega snemanja (%1$@).";
-"Type a name for the new project (%@)." = "Vnesite ime novega projekta (%1$@).";
 "Unedited" = "Neurejeno";
 "Unedited / Exported" = "Neurejeno / Izvoženo";
 "Unpin this project" = "Odpni ta projekt";

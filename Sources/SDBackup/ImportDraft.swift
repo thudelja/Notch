@@ -73,7 +73,7 @@ final class ImportDraft: ObservableObject, Identifiable {
     }
     /// Ticked days: only these are imported (1.5). Unticked days are offered again next time.
     @Published private(set) var included: Set<ShootDay> = []
-    /// Days that could be imported as last seen, to tick a day when it becomes importable.
+    /// Days ready to import as last seen (a project chosen, a name typed for a new one), to tick a day when it becomes ready.
     private var importable: Set<ShootDay> = []
     /// New projects (by the day that makes them) to pin once they're made.
     @Published private(set) var pinNew: Set<ShootDay> = []
@@ -126,7 +126,7 @@ final class ImportDraft: ObservableObject, Identifiable {
             choices = initial
         }
         // Every day starts unticked, even one that could already be imported.
-        importable = Set(days.map(\.day).filter { problem(for: $0) == nil })
+        importable = readyDays()
     }
 
     // MARK: - Choices
@@ -264,26 +264,37 @@ final class ImportDraft: ObservableObject, Identifiable {
 
     // MARK: - Ticks (1.5)
 
+    /// The day's tick box is ticked. It can be ticked at any time; Import then says what a ticked day still needs.
+    func isTicked(_ day: ShootDay) -> Bool { included.contains(day) }
+
     /// Ticked and importable: the day is imported.
     func isIncluded(_ day: ShootDay) -> Bool { included.contains(day) && problem(for: day) == nil }
 
-    /// Ticks or unticks a day. A day that can't be imported yet (no name, no project) can't be ticked.
+    /// Ticks or unticks a day.
     func setIncluded(_ value: Bool, for day: ShootDay) {
         if value {
-            guard problem(for: day) == nil else { return }
             included.insert(day)
         } else {
             included.remove(day)
         }
     }
 
-    /// Ticks every day that has just become importable (a name typed, a project chosen), and unticks those that no longer are.
+    /// Days ready to import with nothing left to choose: a project chosen, and a name typed for a new one. (A new
+    /// project may go without a name: it is named with its date. Typing a name ticks it all the same.)
+    private func readyDays() -> Set<ShootDay> {
+        Set(days.map(\.day).filter { day in
+            guard problem(for: day) == nil else { return false }
+            if let target = root(of: day), choice(for: target).isNewProject, projectName(for: target).isEmpty { return false }
+            return true
+        })
+    }
+
+    /// Ticks every day that has just become ready (a name typed, a project chosen). A ticked day stays ticked until it's unticked.
     private func updateTicks() {
-        let now = Set(days.map(\.day).filter { problem(for: $0) == nil })
-        var ticked = included.union(now.subtracting(importable))
-        ticked.formIntersection(now)
+        let ready = readyDays()
+        let ticked = included.union(ready.subtracting(importable))
         if ticked != included { included = ticked }
-        importable = now
+        importable = ready
     }
 
     func shoot(_ id: UUID) -> MultiDayShoot? {
@@ -374,15 +385,14 @@ final class ImportDraft: ObservableObject, Identifiable {
 
     var isReady: Bool { blockingReason == nil }
 
-    /// Why Import is disabled, if it is: no day is ticked. Then the first day that can't be imported says why, or,
-    /// when every day could be, the panel asks to tick them.
+    /// Why Import is disabled, if it is: no day is ticked, or a ticked day can't be imported yet (the first one says why).
     var blockingReason: String? {
-        if days.contains(where: { isIncluded($0.day) }) { return nil }
-        if days.contains(where: { problem(for: $0.day) == nil }) { return String(localized: "Tick the dates to import.") }
-        return days.lazy.compactMap { self.problem(for: $0.day) }.first
+        let ticked = days.filter { isTicked($0.day) }
+        if ticked.isEmpty { return String(localized: "Tick the dates to import.") }
+        return ticked.lazy.compactMap { self.problem(for: $0.day) }.first
     }
 
-    /// Why a day can't be imported (or ticked) yet, or nil when it can.
+    /// Why a day can't be imported yet, or nil when it can. A new project without a name is named with its date.
     func problem(for day: ShootDay) -> String? {
         guard let summary = days.first(where: { $0.day == day }) else { return nil }
         switch choice(for: day) {
@@ -393,9 +403,7 @@ final class ImportDraft: ObservableObject, Identifiable {
         case .newShoot where trimmedShootName(day).isEmpty:
             return String(localized: "Type a name for the multi-day shoot (\(day.folderDate)).")
         case .newProject, .newInShoot, .newShoot, .other, .inFolder:
-            if projectName(for: day).isEmpty {
-                return String(localized: "Type a name for the new project (\(day.folderDate)).")
-            }
+            break
         case .sameAs(let owner):
             guard let target = root(of: owner) else {
                 return String(localized: "Choose a project for \(owner.folderDate).")
@@ -405,7 +413,7 @@ final class ImportDraft: ObservableObject, Identifiable {
                     return String(localized: "“\(project.name)” is on a drive that isn’t connected. Connect it or choose another project.")
                 }
             } else if let targetProblem = problem(for: target) {
-                // A day "Same as" a new project can be imported once that project could be (named, its folders picked).
+                // A day "Same as" a new project can be imported once that project could be (its folders picked, its shoot named).
                 return targetProblem
             }
         case .existing(let id):
@@ -452,8 +460,10 @@ final class ImportDraft: ObservableObject, Identifiable {
             let ownerChoice = choice(for: owner)
             let chosen = ownerChoice.isOther
             let newFolder = !ownerChoice.isOther || self.newFolder(for: owner)
+            // Without a name, the project is named with its date, and its folder has only the date ("21.11.2026").
+            let name = projectName(for: owner)
             guard let project = store.newProject(
-                projectName(for: owner), startDay: start, series: shootName.isEmpty ? nil : shootName,
+                name.isEmpty ? start.folderDate : name, startDay: start, series: shootName.isEmpty ? nil : shootName,
                 photos: LibraryStore.Place(root: photosRoot, chosenFolder: chosen ? folder(for: .photo, day: owner) : nil, newFolder: newFolder),
                 videos: LibraryStore.Place(root: videosRoot, chosenFolder: chosen ? folder(for: .video, day: owner) : nil, newFolder: newFolder)
             ) else { return nil }

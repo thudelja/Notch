@@ -86,9 +86,9 @@ internal static class SelfTest
                 report.Add($"Panel ({theme}): {flyout.ActualWidth:0}×{flyout.ActualHeight:0}, import ready: {draft.IsReady}");
                 if (!draft.IsReady) throw new InvalidOperationException($"The sample import isn't ready: {draft.BlockingReason}");
                 var switches = Descendants<CheckBox>(flyout).Count(box => box.IsVisible && Equals(box.Tag, "NewFolderSwitch") && box.DataContext is DayRowViewModel { IsOther: true });
-                // 1.5: every date has a tick box, ticked once it has a named project; a new project can be pinned.
+                // 1.5: every date has a tick box (always enabled), ticked by itself once a name is typed; a new project can be pinned.
                 var ticks = Descendants<CheckBox>(flyout).Where(box => box.IsVisible && Equals(box.Tag, "IncludeDay")).ToList();
-                if (ticks.Count != draft.Days.Count || ticks.Any(box => box.IsChecked != true))
+                if (ticks.Count != draft.Days.Count || ticks.Any(box => box.IsChecked != true || !box.IsEnabled))
                 {
                     throw new InvalidOperationException($"The panel shows {ticks.Count} tick box(es), {ticks.Count(box => box.IsChecked == true)} ticked.");
                 }

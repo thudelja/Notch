@@ -172,7 +172,7 @@ public sealed record FolderStructure
         };
     }
 
-    /// <summary>"02.11.2026 Ana Wedding" with the standard project level.</summary>
+    /// <summary>"02.11.2026 Ana Wedding" with the standard project level; "02.11.2026" for a project named with its date (or not named).</summary>
     public static string ProjectFolderName(string name, ShootDay startDay, FolderLevel? level = null)
     {
         level ??= FolderLevel.ProjectLevel();
@@ -182,7 +182,9 @@ public sealed record FolderStructure
             FolderLevel.DateFormats.Compact => $"{startDay.Year:0000}{startDay.Month:00}{startDay.Day:00}",
             _ => startDay.FolderDate,
         };
-        var safeName = NameRules.SanitizedFolderName(name, "Untitled");
+        // A project without a name (1.5.1) is named with its start date: its folder has only the date.
+        var safeName = NameRules.SanitizedFolderName(name, "");
+        if (safeName.Length == 0 || safeName == startDay.FolderDate) return date;
         return level.NameOrder == FolderLevel.NameOrders.NameFirst ? $"{safeName} {date}" : $"{date} {safeName}";
     }
 

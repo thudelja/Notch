@@ -81,7 +81,8 @@ The panel shows, from top to bottom:
 - **Import:** one row per shoot date with a project picker (Choose a project…, New project, New
   multi-day shoot…, New in “…” for each open multi-day shoot, In “…” for each remembered folder, Same as
   the previous day, Same as another new project, your pinned projects, then your last two projects), a tick box to
-  import the date (ticked by itself once the date has a named project; unticked dates are offered again next time), a pin
+  import the date (tick it any time; ticked by itself when you type a name or choose a project; a new project without a
+  name gets a folder named with the date alone; unticked dates are offered again next time), a pin
   button that offers the project on every date (up to 10; also next to each import in Recent), and the camera folder names. **Choose a
   project…** puts the project in
   any folder without changing your settings: it asks for the photos' folder and the videos' folder (close

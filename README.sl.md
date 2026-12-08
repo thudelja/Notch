@@ -125,9 +125,9 @@ je nastal, in ko mu dodate dan, gredo datoteke še vedno v njegovo mapo.
    - **pripet projekt**, nato enega od **zadnjih dveh projektov**
 
    **Obkljukajte datume, ki jih želite uvoziti.** Vsak datum je na začetku neobkljukan in se obkljuka
-   sam, ko ima projekt: ko vpišete ime novega projekta ali izberete projekt. Če datum odkljukate, ostane
-   na kartici in se ponudi znova naslednjič. Datumi brez imena se nikoli ne kopirajo in ne ustavijo
-   uvoza ostalih.
+   sam, ko vpišete ime novega projekta ali izberete projekt, vsak datum pa lahko kadar koli obkljukate
+   tudi sami. Nov projekt ne potrebuje imena: brez njega se njegova mapa imenuje samo po datumu
+   (`21.11.2026`). Če datum odkljukate, ostane na kartici in se ponudi znova naslednjič.
 
    **Pripnite projekt**, da je ponujen ob vsakem datumu, dokler ga ne odpnete, in ne le, dokler je
    med zadnjima dvema: kliknite žebljiček ob projektu datuma (nov projekt se pripne, ko je uvožen) ali
