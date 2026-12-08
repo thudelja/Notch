@@ -409,6 +409,52 @@ public sealed class FolderStructureTests : Sandbox
     // ------------------------------------------------------------------ Moving a year
 
     [Fact]
+    public void TheYearFolderCanHaveTextAroundTheYear()
+    {
+        var named = FolderStructure.Standard with { YearPrefix = " Leto ", YearSuffix = "Projekti" };
+        Assert.Equal("2026", FolderStructure.Standard.YearFolderName(2026));
+        Assert.Equal("Leto 2026 Projekti", named.YearFolderName(2026));
+        Assert.Equal("2026 a-b", (FolderStructure.Standard with { YearSuffix = "a/b." }).YearFolderName(2026));
+        Assert.Equal(["Leto 2026 Projekti", "Photo", "11 November", "02.11.2026 Ana Wedding"],
+                     named.FilesPath(FolderStructure.Branch.Photo, "Ana Wedding", Day));
+        Assert.Equal(2026, named.YearOfFolder("leto 2026 projekti"));
+        Assert.Null(named.YearOfFolder("2026"));
+        Assert.Null(named.YearOfFolder("Leto 2026"));
+        Assert.False(named.IsStandard);
+
+        // Saved only when set, so the standard structure's JSON is unchanged.
+        Assert.DoesNotContain("year", Json.Serialize(FolderStructure.Standard));
+        var json = Json.Serialize(named);
+        Assert.Contains("\"yearPrefix\": \" Leto \"", json);
+        Assert.Equal(named, Json.Deserialize<FolderStructure>(json));
+    }
+
+    [Fact]
+    public void MovingAYearMovesItsNamedFoldersOnly()
+    {
+        var named = FolderStructure.Standard with { YearSuffix = "Projekti" };
+        foreach (var folder in new[] { "2026 Projekti", "2026", "Clients 2026", "2025 Projekti" })
+        {
+            Directory.CreateDirectory(Path.Combine(_projects, folder, "Photo"));
+            File.WriteAllText(Path.Combine(_projects, folder, "Photo", "IMG_0001.JPG"), folder);
+        }
+        var ssd = Folder("SSD");
+
+        Assert.Equal([2025, 2026], YearMigrator.Years(_projects, [named]));
+        Assert.Equal([2026], YearMigrator.Years(_projects));
+
+        var result = YearMigrator.MoveYear(2026, _projects, ssd, structures: [named]);
+
+        Assert.True(result.IsComplete);
+        Assert.Equal(2, result.FilesMoved);
+        Assert.True(Exists(ssd, "2026 Projekti/Photo/IMG_0001.JPG"));
+        Assert.True(Exists(ssd, "2026/Photo/IMG_0001.JPG"));
+        Assert.False(Exists(_projects, "2026 Projekti"));
+        Assert.True(Exists(_projects, "Clients 2026/Photo/IMG_0001.JPG"), "A folder that only contains the year isn't moved");
+        Assert.True(Exists(_projects, "2025 Projekti/Photo/IMG_0001.JPG"));
+    }
+
+    [Fact]
     public void MovingAYearKeepsACustomStructure()
     {
         Import(SplitAboveProject, out _);

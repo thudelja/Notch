@@ -61,11 +61,30 @@
                             <TextBlock Style="{StaticResource SectionTitle}" Text="{l:T 'Folders, from the top'}" />
                             <Border Style="{StaticResource Card}" Margin="0,0,0,6">
                                 <StackPanel>
-                                    <DockPanel Margin="0,0,0,10" Background="Transparent"
-                                               ToolTip="{l:T 'The year always comes first, so a whole year can be moved to another drive.'}">
-                                        <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionText}" Text="2026" VerticalAlignment="Center" />
-                                        <TextBlock Style="{StaticResource TitleText}" Text="{l:T 'Year'}" />
-                                    </DockPanel>
+                                    <!-- The year: always first; text may go before and after it (1.6). -->
+                                    <StackPanel Margin="0,0,0,10">
+                                        <DockPanel Background="Transparent"
+                                                   ToolTip="{l:T 'The year always comes first, so a whole year can be moved to another drive.'}">
+                                            <TextBlock DockPanel.Dock="Right" Style="{StaticResource CaptionText}" Text="{Binding YearExample}" VerticalAlignment="Center" />
+                                            <TextBlock Style="{StaticResource TitleText}" Text="{l:T 'Year'}" />
+                                        </DockPanel>
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox Style="{StaticResource FieldBox}" Tag="YearPrefix" ToolTip="{l:T 'Text before the year (optional)'}"
+                                                     AutomationProperties.Name="{l:T 'Text before the year (optional)'}"
+                                                     Text="{Binding YearPrefix, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock Grid.Column="1" Style="{StaticResource CaptionText}" Margin="10,0" Text="2026" VerticalAlignment="Center" />
+                                            <TextBox Grid.Column="2" Style="{StaticResource FieldBox}" Tag="YearSuffix" ToolTip="{l:T 'Text after the year (optional)'}"
+                                                     AutomationProperties.Name="{l:T 'Text after the year (optional)'}"
+                                                     Text="{Binding YearSuffix, UpdateSourceTrigger=PropertyChanged}" />
+                                        </Grid>
+                                        <TextBlock Style="{StaticResource WrappedCaptionText}" Margin="0,6,0,0"
+                                                   Text="{l:T 'Optional text before or after the year, for example “Leto 2026” or “2026 Projekti”.'}" />
+                                    </StackPanel>
 
                                     <ItemsControl ItemsSource="{Binding Levels}" Focusable="False">
                                         <ItemsControl.ItemTemplate>

@@ -11,6 +11,9 @@ final class StructureDraft: ObservableObject {
     @Published var videoFolders: [EditableName] = []
     /// The video folder that receives videos and audio; nil puts them in the project folder.
     @Published var mediaFolderID: UUID?
+    /// Text before and after the year in the year folder's name ("Leto 2026", "2026 Projekti"; 1.6).
+    @Published var yearPrefix = ""
+    @Published var yearSuffix = ""
 
     init(_ branch: FolderStructure.Branch, structure: FolderStructure) {
         self.branch = branch
@@ -24,8 +27,16 @@ final class StructureDraft: ObservableObject {
             levels: levels.map(\.level),
             cameraFolders: cameraFolders,
             videoFolders: videoFolders.map(\.name),
-            mediaFolder: videoFolders.first { $0.id == mediaFolderID }?.name ?? ""
+            mediaFolder: videoFolders.first { $0.id == mediaFolderID }?.name ?? "",
+            yearPrefix: Self.optional(yearPrefix),
+            yearSuffix: Self.optional(yearSuffix)
         )
+    }
+
+    /// Trimmed text, or nil when there is none.
+    private static func optional(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     var problems: [String] { structure.problems(for: branch) }
@@ -34,6 +45,8 @@ final class StructureDraft: ObservableObject {
     func reset(to structure: FolderStructure) {
         levels = structure.levels.map { EditableLevel(level: $0) }
         cameraFolders = structure.cameraFolders
+        yearPrefix = structure.yearPrefix ?? ""
+        yearSuffix = structure.yearSuffix ?? ""
         videoFolders = structure.videoFolders.map { EditableName(name: $0) }
         mediaFolderID = structure.mediaFolder.isEmpty
             ? nil
@@ -169,12 +182,28 @@ private struct StructurePane: View {
     var body: some View {
         Form {
             Section {
-                HStack {
-                    Text("Year").fontWeight(.medium)
-                    Spacer()
-                    Text(verbatim: "2026").foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("Year").fontWeight(.medium)
+                        Spacer()
+                        Text(verbatim: draft.structure.yearFolderName(2026)).foregroundStyle(.secondary)
+                    }
+                    .help(String(localized: "The year always comes first, so a whole year can be moved to another drive."))
+                    // Text before and after the year (1.6).
+                    HStack(spacing: 8) {
+                        TextField("Text before the year (optional)", text: $draft.yearPrefix, prompt: Text("Before"))
+                            .labelsHidden()
+                            .help(String(localized: "Text before the year (optional)"))
+                        Text(verbatim: "2026").foregroundStyle(.secondary)
+                        TextField("Text after the year (optional)", text: $draft.yearSuffix, prompt: Text("After"))
+                            .labelsHidden()
+                            .help(String(localized: "Text after the year (optional)"))
+                    }
+                    Text("Optional text before or after the year, for example “Leto 2026” or “2026 Projekti”.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                .help(String(localized: "The year always comes first, so a whole year can be moved to another drive."))
                 ForEach(draft.levels) { item in
                     LevelRow(
                         level: draft.binding(forLevel: item.id),

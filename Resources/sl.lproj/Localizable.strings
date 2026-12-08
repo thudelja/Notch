@@ -314,3 +314,10 @@
 "“%@” is on a drive that isn’t connected. Connect it and click Import again." = "„%1$@“ je na pogonu, ki ni priključen. Priključite ga in znova kliknite Uvozi.";
 "“%@” is on a drive that isn’t connected. Connect it or choose another project." = "„%1$@“ je na pogonu, ki ni priključen. Priključite ga ali izberite drug projekt.";
 "“%@” is ready to import" = "„%1$@“ je pripravljena na uvoz";
+
+/* Folder structure: the year folder's name (1.6) */
+"Text before the year (optional)" = "Besedilo pred letnico (neobvezno)";
+"Text after the year (optional)" = "Besedilo za letnico (neobvezno)";
+"Before" = "Pred";
+"After" = "Za";
+"Optional text before or after the year, for example “Leto 2026” or “2026 Projekti”." = "Neobvezno besedilo pred letnico ali za njo, na primer „Leto 2026“ ali „2026 Projekti“.";

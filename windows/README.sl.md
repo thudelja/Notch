@@ -100,8 +100,9 @@ Podokno od zgoraj navzdol prikazuje:
 - **Kartice:** priključene kartice, kdaj je bila vsaka nazadnje uvožena, ter gumba **Uvozi** in **Izvrzi**.
 - **Nedavno:** zadnji uvozi. Kliknite enega, da odprete njegovo mapo.
 
-**Nastavitve › Struktura map …** spremeni, kako so novi projekti urejeni pod mapo leta, z zavihkoma
-**Fotografije** in **Videoposnetki** (vsak ima svojo strukturo): mapa Foto ali Video (preimenovana ali
+**Nastavitve › Struktura map …** spremeni, kako so urejeni novi projekti, z zavihkoma
+**Fotografije** in **Videoposnetki** (vsak ima svojo strukturo): besedilo pred letnico ali za njo v imenu
+mape leta (`Leto 2026`, `2026 Projekti`; mapa leta je vedno prva), nato pod njo mapa Foto ali Video (preimenovana ali
 izpuščena), mesec (številka, ime ali oboje, slovenska ali angleška imena), mape s stalnim imenom, oblika
 datuma in vrstni red v mapi projekta, neobvezni par **Neurejeno / Izvoženo** (uvozi gredo v prvo mapo;
 druga, prazna, z enako potjo nastane za izvoze), mape fotoaparatov vklopljene ali izklopljene ter mape v

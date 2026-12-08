@@ -100,6 +100,12 @@ public sealed record FolderStructure
     /// <summary>Folders made in every video project.</summary>
     [JsonPropertyName("videoFolders")] public IReadOnlyList<string> VideoFolders { get; init; } = ["Media", "Project", "Assets", "Export"];
 
+    /// <summary>Text before the year in the year folder's name ("Leto" → "Leto 2026"), or null (1.6).</summary>
+    [JsonPropertyName("yearPrefix")] public string? YearPrefix { get; init; }
+
+    /// <summary>Text after the year in the year folder's name ("Projekti" → "2026 Projekti"), or null (1.6).</summary>
+    [JsonPropertyName("yearSuffix")] public string? YearSuffix { get; init; }
+
     /// <summary>The structure Notch has always used.</summary>
     public static FolderStructure Standard { get; } = new()
     {
@@ -132,7 +138,9 @@ public sealed record FolderStructure
         && CameraFolders == other.CameraFolders
         && MediaFolder == other.MediaFolder
         && Levels.SequenceEqual(other.Levels)
-        && VideoFolders.SequenceEqual(other.VideoFolders, StringComparer.Ordinal);
+        && VideoFolders.SequenceEqual(other.VideoFolders, StringComparer.Ordinal)
+        && YearPrefix == other.YearPrefix
+        && YearSuffix == other.YearSuffix;
 
     public override int GetHashCode()
     {
@@ -141,6 +149,8 @@ public sealed record FolderStructure
         hash.Add(MediaFolder);
         foreach (var level in Levels) hash.Add(level);
         foreach (var folder in VideoFolders) hash.Add(folder, StringComparer.Ordinal);
+        hash.Add(YearPrefix);
+        hash.Add(YearSuffix);
         return hash.ToHashCode();
     }
 
@@ -170,6 +180,29 @@ public sealed record FolderStructure
             FolderLevel.MonthStyles.Name => name,
             _ => $"{day.Month:00} {name}",
         };
+    }
+
+    /// <summary>
+    /// The year folder's name: the year, with the text before and after it separated by spaces ("Leto 2026",
+    /// "2026 Projekti"), made safe like every folder name.
+    /// </summary>
+    public string YearFolderName(int year)
+    {
+        var digits = year.ToString("0000", System.Globalization.CultureInfo.InvariantCulture);
+        var parts = new[] { YearPrefix?.Trim(), digits, YearSuffix?.Trim() }.Where(part => !string.IsNullOrEmpty(part));
+        return NameRules.SanitizedFolderName(string.Join(' ', parts), digits);
+    }
+
+    /// <summary>The year a folder with this name holds in this structure ("Leto 2026" → 2026), or null if it isn't a year folder.</summary>
+    public int? YearOfFolder(string name)
+    {
+        for (var i = 0; i + 4 <= name.Length; i++)
+        {
+            var run = name.AsSpan(i, 4);
+            if (!int.TryParse(run, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var year)) continue;
+            if (year is >= 1900 and <= 2999 && string.Equals(YearFolderName(year), name, StringComparison.OrdinalIgnoreCase)) return year;
+        }
+        return null;
     }
 
     /// <summary>"02.11.2026 Ana Wedding" with the standard project level; "02.11.2026" for a project named with its date (or not named).</summary>
@@ -261,7 +294,7 @@ public sealed record FolderStructure
 
     private List<string> Components(Branch branch, string name, ShootDay startDay, string? series, bool exported)
     {
-        var path = new List<string> { $"{startDay.Year:0000}" };
+        var path = new List<string> { YearFolderName(startDay.Year) };
         var passedSplit = false;
         var passedProject = false;
         var shoot = ShootFolder(series);

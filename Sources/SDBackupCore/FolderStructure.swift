@@ -146,12 +146,19 @@ public struct FolderStructure: Codable, Hashable, Sendable {
     public var videoFolders: [String]
     /// The one of `videoFolders` that receives videos and audio; "" puts them in the project folder.
     public var mediaFolder: String
+    /// Text before the year in the year folder's name ("Leto" → "Leto 2026"), or nil (1.6).
+    public var yearPrefix: String?
+    /// Text after the year in the year folder's name ("Projekti" → "2026 Projekti"), or nil (1.6).
+    public var yearSuffix: String?
 
-    public init(levels: [FolderLevel], cameraFolders: Bool = true, videoFolders: [String] = ["Media", "Project", "Assets", "Export"], mediaFolder: String = "Media") {
+    public init(levels: [FolderLevel], cameraFolders: Bool = true, videoFolders: [String] = ["Media", "Project", "Assets", "Export"], mediaFolder: String = "Media",
+                yearPrefix: String? = nil, yearSuffix: String? = nil) {
         self.levels = levels
         self.cameraFolders = cameraFolders
         self.videoFolders = videoFolders
         self.mediaFolder = mediaFolder
+        self.yearPrefix = yearPrefix
+        self.yearSuffix = yearSuffix
     }
 
     /// The structure Notch has always used.
@@ -193,6 +200,28 @@ public struct FolderStructure: Codable, Hashable, Sendable {
         case .number: return ShootDay.twoDigits(day.month)
         case .name: return name
         }
+    }
+
+    /// The year folder's name: the year, with the text before and after it separated by spaces
+    /// ("Leto 2026", "2026 Projekti"), made safe like every folder name.
+    public func yearFolderName(_ year: Int) -> String {
+        let digits = String(format: "%04d", year)
+        let parts = [yearPrefix, digits, yearSuffix]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return BackupEngine.sanitizedFolderName(parts.joined(separator: " "), fallback: digits)
+    }
+
+    /// The year a folder with this name holds in this structure ("Leto 2026" → 2026), or nil if it isn't a year folder.
+    public func year(ofFolder name: String) -> Int? {
+        let characters = Array(name)
+        guard characters.count >= 4 else { return nil }
+        for start in 0...(characters.count - 4) {
+            let run = String(characters[start..<start + 4])
+            guard run.allSatisfy({ $0.isASCII && $0.isNumber }), let year = Int(run), (1900...2999).contains(year) else { continue }
+            if yearFolderName(year).caseInsensitiveCompare(name) == .orderedSame { return year }
+        }
+        return nil
     }
 
     /// "02.11.2026 Ana Wedding" with the standard project level; "02.11.2026" for a project named with its date (or not named).
@@ -284,7 +313,7 @@ public struct FolderStructure: Codable, Hashable, Sendable {
     }
 
     private func components(_ branch: Branch, name: String, startDay: ShootDay, series: String?, exported: Bool) -> [String] {
-        var path = [String(startDay.year)]
+        var path = [yearFolderName(startDay.year)]
         var passedSplit = false
         var passedProject = false
         let shoot = Self.shootFolder(series)

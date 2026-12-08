@@ -673,7 +673,7 @@ public sealed class AppModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(FolderStructureSummary));
         OnPropertyChanged(nameof(YearsFromVideos));
         OnPropertyChanged(nameof(NoYearsText));
-        var years = YearMigrator.Years(YearsRoot);
+        var years = YearMigrator.Years(YearsRoot, Library.YearStructures(YearsRoot));
         if (!Years.SequenceEqual(years))
         {
             Years.Clear();
@@ -716,10 +716,13 @@ public sealed class AppModel : ObservableObject, IDisposable
         }
 
         var driveName = DriveName(destinationRoot);
-        var target = Path.Combine(destinationRoot, yearText);
+        // The year folder as it's named ("2026", or "Leto 2026" with a structure that names it so).
+        var folderName = YearMigrator.YearFolderNames(year, Library.YearStructures(sourceRoot))
+            .FirstOrDefault(name => Directory.Exists(Path.Combine(sourceRoot, name))) ?? yearText;
+        var target = Path.Combine(destinationRoot, folderName);
         var confirmed = _dialogs.Confirm(
             Loc.F("Move {0} to “{1}”?", yearText, driveName),
-            Loc.F("Everything in {0}, including photos, videos and editing projects, is copied to {1}. Each file is checked against the original and then deleted from this PC.", Path.Combine(sourceRoot, yearText), target)
+            Loc.F("Everything in {0}, including photos, videos and editing projects, is copied to {1}. Each file is checked against the original and then deleted from this PC.", Path.Combine(sourceRoot, folderName), target)
             + "\n\n"
             + Loc.F("Projects from {0} will open from “{1}” from now on. New projects still go to this PC. Editing projects that link to these files (Premiere Pro, DaVinci Resolve, …) may ask you to relink them once.", yearText, driveName),
             Loc.T("Move"));
@@ -762,6 +765,7 @@ public sealed class AppModel : ObservableObject, IDisposable
         Log.Write($"Moving {yearText} from {sourceRoot} to {destinationRoot}");
         Notify(Loc.F("Moving {0} to “{1}”", yearText, driveName), Loc.T("Keep the drive connected until it’s finished."));
 
+        var structures = Library.YearStructures(sourceRoot);
         MigrationResult? result = null;
         Exception? failure = null;
         try
@@ -771,7 +775,7 @@ public sealed class AppModel : ObservableObject, IDisposable
                 using var awake = KeepAwake.Begin();
                 return YearMigrator.MoveYear(year, sourceRoot, destinationRoot,
                     p => _dispatcher.InvokeAsync(() => status.ShowCopyProgress(p, Loc.T("Checking what’s already on the drive…"), Loc.T("Everything is already on the drive."))),
-                    cancellation.Token);
+                    cancellation.Token, structures);
             });
         }
         catch (Exception error)

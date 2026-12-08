@@ -852,7 +852,8 @@ final class AppModel: ObservableObject {
     }
 
     func availableYears(in source: YearSource = .photos) -> [Int] {
-        YearMigrator.years(in: yearsRoot(source))
+        let root = yearsRoot(source)
+        return YearMigrator.years(in: root, structures: library.yearStructures(at: root))
     }
 
     // MARK: - Folder structure
@@ -925,8 +926,11 @@ final class AppModel: ObservableObject {
 
         let driveName = (try? destinationRoot.resourceValues(forKeys: [.volumeLocalizedNameKey]))?.volumeLocalizedName
             ?? destinationRoot.lastPathComponent
-        let target = (destinationRoot.appendingPathComponent(yearText).path as NSString).abbreviatingWithTildeInPath
-        let origin = (sourceRoot.appendingPathComponent(yearText).path as NSString).abbreviatingWithTildeInPath
+        // The year folder as it's named ("2026", or "Leto 2026" with a structure that names it so).
+        let folderName = YearMigrator.yearFolderNames(year, structures: library.yearStructures(at: sourceRoot))
+            .first { FileManager.default.fileExists(atPath: sourceRoot.appendingPathComponent($0).path) } ?? yearText
+        let target = (destinationRoot.appendingPathComponent(folderName).path as NSString).abbreviatingWithTildeInPath
+        let origin = (sourceRoot.appendingPathComponent(folderName).path as NSString).abbreviatingWithTildeInPath
         let confirm = NSAlert()
         confirm.alertStyle = .warning
         confirm.messageText = String(localized: "Move \(yearText) to “\(driveName)”?")
@@ -954,6 +958,7 @@ final class AppModel: ObservableObject {
         migrationStopReason = nil
         log.write("Moving \(current.yearText) from \(sourceRoot.path) to \(destinationRoot.path)")
         notify(String(localized: "Moving \(current.yearText) to “\(driveName)”"), String(localized: "Keep the drive connected until it’s finished."))
+        let structures = library.yearStructures(at: sourceRoot)
 
         migrationTask = Task.detached(priority: .userInitiated) { [self] in
             let activity = ProcessInfo.processInfo.beginActivity(
@@ -964,7 +969,7 @@ final class AppModel: ObservableObject {
 
             let outcome: Result<MigrationResult, Error>
             do {
-                let result = try YearMigrator().moveYear(year, from: sourceRoot, to: destinationRoot) { progress in
+                let result = try YearMigrator().moveYear(year, from: sourceRoot, to: destinationRoot, structures: structures) { progress in
                     Task { @MainActor in self.updateMigration(progress, migrationID: migrationID) }
                 }
                 outcome = .success(result)

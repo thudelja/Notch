@@ -93,8 +93,9 @@ The panel shows, from top to bottom:
 - **Cards:** connected cards, when each was last imported, and **Import** and **Eject** buttons.
 - **Recent:** the last imports. Click one to open its folder.
 
-**Settings › Folder structure…** changes how new projects are laid out below the year folder, with a
-**Photos** and a **Videos** tab (each has its own structure): the Photo or Video folder (renamed or left
+**Settings › Folder structure…** changes how new projects are laid out, with a **Photos** and a
+**Videos** tab (each has its own structure): text before or after the year in the year folder's name
+(`Leto 2026`, `2026 Projekti`; the year folder always comes first), then below it the Photo or Video folder (renamed or left
 out), the month (number, name or both, English or Slovenian names), folders with a fixed name, the
 project folder's date format and order, an optional **Unedited / Exported** pair (imports go into the
 first; an empty second folder with the same path is made for exports), camera folders on or off, and the

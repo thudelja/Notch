@@ -71,8 +71,9 @@ Projects/
 ### Your own structure
 
 **Settings › Folder Structure…** changes how new projects are laid out, with a **Photos** and a
-**Videos** tab: photos and videos each have their own structure. Below the year folder, which always
-comes first, you build the levels from blocks: the **Photo** or **Video** folder (rename it or leave it
+**Videos** tab: photos and videos each have their own structure. The year folder always comes first;
+you can add text before or after the year (`Leto 2026`, `2026 Projekti`). Below it you build the levels
+from blocks: the **Photo** or **Video** folder (rename it or leave it
 out), the **month** (`11 November`, `11` or `November`, English or Slovenian names), **folders with a
 fixed name** such as `Clients`, the **project folder** (`02.11.2026`, `2026-11-02` or `20261102`,
 before or after the name) and an optional **Unedited / Exported** pair. You can also turn camera

@@ -104,6 +104,8 @@ public sealed class FolderStructureEditor : ObservableObject
     private readonly Action? _changed;
     private bool _cameraFolders;
     private MediaChoice? _selectedMedia;
+    private string _yearPrefix = "";
+    private string _yearSuffix = "";
     private bool _loading;
 
     /// <param name="structure">The structure to start from.</param>
@@ -165,6 +167,29 @@ public sealed class FolderStructureEditor : ObservableObject
         }
     }
 
+    /// <summary>Text before the year in the year folder's name ("Leto" → "Leto 2026").</summary>
+    public string YearPrefix
+    {
+        get => _yearPrefix;
+        set
+        {
+            if (SetProperty(ref _yearPrefix, value ?? "")) Changed();
+        }
+    }
+
+    /// <summary>Text after the year in the year folder's name ("Projekti" → "2026 Projekti").</summary>
+    public string YearSuffix
+    {
+        get => _yearSuffix;
+        set
+        {
+            if (SetProperty(ref _yearSuffix, value ?? "")) Changed();
+        }
+    }
+
+    /// <summary>The year folder as it will be named, e.g. "Leto 2026".</summary>
+    public string YearExample => Structure.YearFolderName(2026);
+
     /// <summary>The structure as edited.</summary>
     public FolderStructure Structure => new()
     {
@@ -172,6 +197,8 @@ public sealed class FolderStructureEditor : ObservableObject
         CameraFolders = CameraFolders,
         VideoFolders = VideoFolders.Select(f => f.Name).ToList(),
         MediaFolder = SelectedMedia?.Folder?.Name ?? "",
+        YearPrefix = _yearPrefix.Trim() is { Length: > 0 } prefix ? prefix : null,
+        YearSuffix = _yearSuffix.Trim() is { Length: > 0 } suffix ? suffix : null,
     };
 
     /// <summary>The structure as new projects get it: without the Photo / Video level when photos and videos go to different folders.</summary>
@@ -207,6 +234,7 @@ public sealed class FolderStructureEditor : ObservableObject
     {
         if (_loading) return;
         OnPropertyChanged(nameof(Examples));
+        OnPropertyChanged(nameof(YearExample));
         OnPropertyChanged(nameof(Problems));
         OnPropertyChanged(nameof(HasProblems));
         OnPropertyChanged(nameof(IsChanged));
@@ -274,6 +302,8 @@ public sealed class FolderStructureEditor : ObservableObject
         Levels.Clear();
         foreach (var level in structure.Levels) Levels.Add(new FolderLevelViewModel(this, level));
         CameraFolders = structure.CameraFolders;
+        YearPrefix = structure.YearPrefix ?? "";
+        YearSuffix = structure.YearSuffix ?? "";
         VideoFolders.Clear();
         MediaChoices.Clear();
         MediaChoices.Add(new MediaChoice(null));

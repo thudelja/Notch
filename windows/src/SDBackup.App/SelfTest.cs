@@ -188,9 +188,16 @@ internal static class SelfTest
                 photos.AddFolderCommand.Execute(null);
                 photos.Levels.First(l => l.IsText).Text = "";
                 photos.CameraFolders = false;
+                photos.YearSuffix = "Projekti";
                 var structureWindow = new FolderStructureWindow(structures) { Owner = settings };
                 structureWindow.Show();
                 Settle();
+                // 1.6: text before and after the year.
+                var yearBoxes = Descendants<TextBox>(structureWindow).Where(box => box.IsVisible && (Equals(box.Tag, "YearPrefix") || Equals(box.Tag, "YearSuffix"))).ToList();
+                if (yearBoxes.Count != 2 || photos.YearExample != "2026 Projekti" || !photos.Examples[0].Path.StartsWith("2026 Projekti\\", StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException($"The year's name: {yearBoxes.Count} field(s), “{photos.YearExample}”, example {photos.Examples[0].Path}");
+                }
                 Save(structureWindow, Path.Combine(folder, $"structure-{theme}.png"));
                 report.Add($"Folder structure ({theme}), photos: {photos.Levels.Count} levels, {photos.Problems.Count} problem(s), {photos.Examples.Count} examples");
                 if (photos.Problems.Count != 1) throw new InvalidOperationException($"Expected one problem in the edited structure, got: {string.Join(" ", photos.Problems)}");

@@ -76,8 +76,9 @@ Mapa s projekti ohrani imena, s katerimi je začela, ne glede na to, v katerem j
 ### Lastna struktura
 
 **Nastavitve › Struktura map …** spremeni, kako so urejeni novi projekti, z zavihkoma
-**Fotografije** in **Videoposnetki**: fotografije in videoposnetki imajo vsak svojo strukturo. Pod
-mapo leta, ki je vedno prva, ravni sestavite iz gradnikov: mapa **Foto** ali **Video** (preimenujte
+**Fotografije** in **Videoposnetki**: fotografije in videoposnetki imajo vsak svojo strukturo. Mapa
+leta je vedno prva; pred letnico ali za njo lahko dodate besedilo (`Leto 2026`, `2026 Projekti`). Pod
+njo ravni sestavite iz gradnikov: mapa **Foto** ali **Video** (preimenujte
 ali izpustite jo), **mesec** (`11 november`, `11` ali `november`, slovenska ali angleška imena),
 **mape s stalnim imenom**, na primer `Stranke`, **mapa projekta** (`02.11.2026`, `2026-11-02` ali
 `20261102`, pred imenom ali za njim) in neobvezni par **Neurejeno / Izvoženo**. Mape fotoaparatov

@@ -170,6 +170,23 @@ public sealed class LibraryStore
     }
 
     /// <summary>
+    /// The structures that name year folders in the projects folder at <paramref name="root"/>: the folder's own (for new
+    /// projects) and those its projects were made with. A year folder is named as one of them names it ("2026", "Leto 2026").
+    /// </summary>
+    public IReadOnlyList<FolderStructure> YearStructures(string root)
+    {
+        root = PathUtil.Normalize(root);
+        var structures = new List<FolderStructure> { Structure(FolderStructure.Branch.Photo, root), Structure(FolderStructure.Branch.Video, root) };
+        var id = LibraryManifest.Read(root)?.LibraryId ?? _locations.Values.FirstOrDefault(l => PathUtil.AreSame(l.LastKnownPath, root))?.LibraryId;
+        if (id is Guid library)
+        {
+            structures.AddRange(_projects.Where(p => p.LibraryId == library).Select(p => p.Layout));
+            structures.AddRange(_projects.Where(p => p.VideoLibrary == library).Select(p => p.VideoLayout));
+        }
+        return structures.Distinct().ToList();
+    }
+
+    /// <summary>
     /// A folder that doesn't exist yet or holds nothing (apart from hidden and system files). Notch hasn't used it, and nothing
     /// in it has English folder names, so it gets folder names in Notch's language.
     /// </summary>
@@ -322,19 +339,21 @@ public sealed class LibraryStore
             ?? _locations.Values.FirstOrDefault(l => PathUtil.AreSame(l.LastKnownPath, oldRoot))?.LibraryId;
         if (oldId is null || Library(newRoot) is not Guid newId) return 0;
 
-        var yearText = year.ToString("0000", System.Globalization.CultureInfo.InvariantCulture);
+        // The year's folders, as the old projects folder's structures name them ("2026", "Leto 2026").
+        var names = YearMigrator.YearFolderNames(year, YearStructures(oldRoot)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool InYear(IReadOnlyList<string> folder) => folder.Count > 0 && names.Contains(folder[0]);
         var newPath = PathUtil.Normalize(newRoot);
         var changed = new List<ProjectInfo>();
         for (var i = 0; i < _projects.Count; i++)
         {
             var project = _projects[i];
             var moved = false;
-            if (project.LibraryId == oldId && ProjectLayout.RelativePhotoFolder(project).FirstOrDefault() == yearText)
+            if (project.LibraryId == oldId && InYear(ProjectLayout.RelativePhotoFolder(project)))
             {
                 project = project with { LibraryId = newId, RootPath = newPath };
                 moved = true;
             }
-            if (project.HasSeparateVideoFolder && project.VideoLibraryId == oldId && ProjectLayout.RelativeVideoFolder(project).FirstOrDefault() == yearText)
+            if (project.HasSeparateVideoFolder && project.VideoLibraryId == oldId && InYear(ProjectLayout.RelativeVideoFolder(project)))
             {
                 project = project with { VideoLibraryId = newId, VideoRootPath = newPath };
                 moved = true;

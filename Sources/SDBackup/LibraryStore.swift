@@ -159,6 +159,22 @@ final class LibraryStore {
         }
     }
 
+    /// The structures that name year folders in the projects folder at `root`: the folder's own (for
+    /// new projects) and those its projects were made with. A year folder is named as one of them
+    /// names it ("2026", "Leto 2026").
+    func yearStructures(at root: URL) -> [FolderStructure] {
+        let root = root.standardizedFileURL
+        var structures = [structure(.photo, at: root), structure(.video, at: root)]
+        if let id = LibraryManifest.read(from: root)?.libraryID
+            ?? locations.values.first(where: { $0.lastKnownPath == root.path })?.libraryID {
+            structures += projects.filter { $0.libraryID == id }.map(\.layout)
+            structures += projects.filter { $0.videoLibrary == id }.map(\.videoLayout)
+        }
+        var unique: [FolderStructure] = []
+        for structure in structures where !unique.contains(structure) { unique.append(structure) }
+        return unique
+    }
+
     /// A folder that doesn't exist yet or holds nothing (apart from hidden files). Notch hasn't used it, and nothing in it
     /// has English folder names, so it gets folder names in Notch's language.
     private static func isEmptyFolder(_ root: URL) -> Bool {
@@ -302,19 +318,21 @@ final class LibraryStore {
               let newID = library(at: newRoot)
         else { return 0 }
 
-        let yearText = String(year)
+        // The year's folders, as the old projects folder's structures name them ("2026", "Leto 2026").
+        let names = YearMigrator.yearFolderNames(year, structures: yearStructures(at: oldRoot)).map { $0.lowercased() }
+        func inYear(_ folder: [String]) -> Bool { folder.first.map { names.contains($0.lowercased()) } ?? false }
         let newPath = newRoot.standardizedFileURL.path
         var changed: [ProjectInfo] = []
         for index in projects.indices {
             var project = projects[index]
             var moved = false
-            if project.libraryID == oldID, ProjectLayout.relativePhotoFolder(for: project).first == yearText {
+            if project.libraryID == oldID, inYear(ProjectLayout.relativePhotoFolder(for: project)) {
                 project.libraryID = newID
                 project.rootPath = newPath
                 moved = true
             }
             if project.hasSeparateVideoFolder, project.videoLibraryID == oldID,
-               ProjectLayout.relativeVideoFolder(for: project).first == yearText {
+               inYear(ProjectLayout.relativeVideoFolder(for: project)) {
                 project.videoLibraryID = newID
                 project.videoRootPath = newPath
                 moved = true

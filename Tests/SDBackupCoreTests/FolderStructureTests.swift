@@ -385,6 +385,56 @@ final class FolderStructureTests: XCTestCase {
 
     // MARK: - Moving a year
 
+    func testTheYearFolderCanHaveTextAroundTheYear() throws {
+        var named = FolderStructure.standard
+        named.yearPrefix = " Leto "
+        named.yearSuffix = "Projekti"
+        var unsafe = FolderStructure.standard
+        unsafe.yearSuffix = "a/b."
+        let day = ShootDay(year: 2026, month: 11, day: 2)
+        XCTAssertEqual(FolderStructure.standard.yearFolderName(2026), "2026")
+        XCTAssertEqual(named.yearFolderName(2026), "Leto 2026 Projekti")
+        XCTAssertEqual(unsafe.yearFolderName(2026), "2026 a-b")
+        XCTAssertEqual(named.filesPath(.photo, name: "Ana Wedding", startDay: day), ["Leto 2026 Projekti", "Photo", "11 November", "02.11.2026 Ana Wedding"])
+        XCTAssertEqual(named.year(ofFolder: "leto 2026 projekti"), 2026)
+        XCTAssertNil(named.year(ofFolder: "2026"))
+        XCTAssertNil(named.year(ofFolder: "Leto 2026"))
+        XCTAssertNotEqual(named, .standard)
+
+        // Saved only when set, so the standard structure's JSON is unchanged.
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        XCTAssertFalse(String(decoding: try encoder.encode(FolderStructure.standard), as: UTF8.self).contains("year"))
+        let json = try encoder.encode(named)
+        XCTAssertTrue(String(decoding: json, as: UTF8.self).contains("\"yearPrefix\":\" Leto \""))
+        XCTAssertEqual(try JSONDecoder().decode(FolderStructure.self, from: json), named)
+    }
+
+    func testMovingAYearMovesItsNamedFoldersOnly() throws {
+        var named = FolderStructure.standard
+        named.yearSuffix = "Projekti"
+        for folder in ["2026 Projekti", "2026", "Clients 2026", "2025 Projekti"] {
+            let photos = root.appendingPathComponent("\(folder)/Photo", isDirectory: true)
+            try fileManager.createDirectory(at: photos, withIntermediateDirectories: true)
+            try Data(folder.utf8).write(to: photos.appendingPathComponent("IMG_0001.JPG"))
+        }
+        let ssd = sandbox.appendingPathComponent("SSD", isDirectory: true)
+        try fileManager.createDirectory(at: ssd, withIntermediateDirectories: true)
+
+        XCTAssertEqual(YearMigrator.years(in: root, structures: [named]), [2025, 2026])
+        XCTAssertEqual(YearMigrator.years(in: root), [2026])
+
+        let result = try YearMigrator().moveYear(2026, from: root, to: ssd, structures: [named])
+
+        XCTAssertTrue(result.isComplete)
+        XCTAssertEqual(result.filesMoved, 2)
+        XCTAssertTrue(fileManager.fileExists(atPath: ssd.appendingPathComponent("2026 Projekti/Photo/IMG_0001.JPG").path))
+        XCTAssertTrue(fileManager.fileExists(atPath: ssd.appendingPathComponent("2026/Photo/IMG_0001.JPG").path))
+        XCTAssertFalse(fileManager.fileExists(atPath: root.appendingPathComponent("2026 Projekti").path))
+        XCTAssertTrue(fileManager.fileExists(atPath: root.appendingPathComponent("Clients 2026/Photo/IMG_0001.JPG").path), "A folder that only contains the year isn't moved")
+        XCTAssertTrue(fileManager.fileExists(atPath: root.appendingPathComponent("2025 Projekti/Photo/IMG_0001.JPG").path))
+    }
+
     func testMovingAYearKeepsACustomStructure() async throws {
         try await importCard(splitAboveProject)
         let ssd = sandbox.appendingPathComponent("SSD", isDirectory: true)

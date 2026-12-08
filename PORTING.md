@@ -102,6 +102,7 @@ builds the same folders. A structure has:
 | `cameraFolders` | A folder per camera for the files | `true` |
 | `videoFolders` | Folders made in every video project that receives files | `Media`, `Project`, `Assets`, `Export` |
 | `mediaFolder` | The one of `videoFolders` that receives videos and audio; `""` puts them in the project folder | `Media` |
+| `yearPrefix`, `yearSuffix` (1.6) | Text before and after the year in the year folder's name, trimmed; left out of the JSON when there is none | none: `2026` |
 
 Each level is an object with a `kind` and that kind's options; options a kind doesn't use are left
 out of the JSON.
@@ -118,7 +119,11 @@ out of the JSON.
 saved):
 
 - The **year** is always the first folder and isn't a level, so a year can still be moved as one
-  folder (section 6).
+  folder (section 6). Its name (`FolderStructure.yearFolderName`) is the four-digit year with
+  `yearPrefix` before it and `yearSuffix` after it, separated by single spaces, then cleaned up like
+  any folder name (fallback: the year): `Leto 2026`, `2026 Projekti`. A folder is a year folder of
+  a structure when its name equals that structure's name for one of the four-digit numbers
+  1900–2999 in it, ignoring case (`year(ofFolder:)`).
 - Exactly one `project` level. Only a `split` may come after it. At most one `mediaType`, `month`
   and `split`.
 - No blank names. `photo` ≠ `video` and `unedited` ≠ `exported` (ignoring case and surrounding
@@ -465,7 +470,12 @@ folder) and options. Guarantees:
 
 ## 6. Moving a year to another drive
 
-Moves `<projects folder>/<year>` to `<chosen folder>/<year>` (`YearMigrator`):
+Moves `<projects folder>/<year>` to `<chosen folder>/<year>` (`YearMigrator`). The year folders are
+those named as the structures of that projects folder name them: its own photo and video
+structures, the structures its projects were made with, and the standard one (a plain `2026`)
+(`yearStructures(at:)`). The year list shows the years found that way, and every existing folder of
+the chosen year is moved under its own name (`2026` and `2026 Projekti`, one after the other). A
+folder that only contains a year (`Clients 2026`) is never moved.
 
 1. Refuse if the destination is the same folder, or if the chosen drive folder doesn't exist.
 2. Recreate **every folder**, including empty ones.
@@ -474,7 +484,7 @@ Moves `<projects folder>/<year>` to `<chosen folder>/<year>` (`YearMigrator`):
    copied, checked or deleted stays and is reported.
 5. Afterwards delete `.DS_Store` and `._*` files and empty folders in the old year folder, deepest
    first, and the year folder itself if empty. Report how many items remain (for example symlinks).
-6. Projects whose photo folder starts with that year in the old projects folder now belong to the
+6. Projects whose photo folder starts with one of that year's folders in the old projects folder now belong to the
    new one (their `libraryID` changes, section 7.1). With a separate videos folder, the user picks
    which folder to move the year from; moving it from the videos folder changes `videoLibraryID`
    instead. New projects are still created in the main projects folder.
@@ -626,4 +636,4 @@ The core tests describe the required behaviour. Port them first, then make them 
 | `ProjectLibraryTests.swift` | 7 | `library.json` without absolute paths, stable IDs, finding a folder at a new mount point, rejecting look-alikes, relative project folders |
 | `ProjectLocationTests.swift` | 9 | Projects in a chosen folder (paths, the structure's folders inside it), videos in a separate projects folder (paths, Exported folders), the new `library.json` fields and the other platform's JSON |
 | `DestinationTests.swift` | 11 | Photos and videos with their own structures and folders, the automatic Photo / Video level, chosen folders per kind, multi-day shoots (a calendar shoot's layout), 1.2 projects keeping their videos, the new fields in both platforms' JSON, the Slovenian default folders |
-| `FolderStructureTests.swift` | 15 | The standard structure matches section 2, month and date styles, custom structures, Unedited / Exported above and inside the project folder, validation, projects keeping their structure, `structure` in `library.json` (round trip, the other platform's JSON, unreadable structures), moving a year |
+| `FolderStructureTests.swift` | 17 | The standard structure matches section 2, month and date styles, custom structures, Unedited / Exported above and inside the project folder, validation, projects keeping their structure, `structure` in `library.json` (round trip, the other platform's JSON, unreadable structures), the year folder's name, moving a year (with named year folders) |

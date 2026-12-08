@@ -22,16 +22,20 @@ public sealed record MigrationResult(
 /// </summary>
 public static class YearMigrator
 {
-    /// <summary>The year folders (2025, 2026, …) inside a projects folder, oldest first.</summary>
-    public static IReadOnlyList<int> Years(string root)
+    /// <summary>
+    /// The year folders (2025, 2026, …) inside a projects folder, oldest first. A year folder is named as one of
+    /// <paramref name="structures"/> names it ("2026", "Leto 2026"); a plain "2026" always counts.
+    /// </summary>
+    public static IReadOnlyList<int> Years(string root, IEnumerable<FolderStructure>? structures = null)
     {
+        var known = Known(structures);
         try
         {
             return Directory.EnumerateDirectories(root)
                 .Select(Path.GetFileName)
-                .Where(name => name is { Length: 4 })
-                .Select(name => int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out var year) ? year : 0)
-                .Where(year => year is >= 1900 and <= 2999)
+                .Select(name => name is null ? null : known.Select(s => s.YearOfFolder(name)).FirstOrDefault(year => year is not null))
+                .OfType<int>()
+                .Distinct()
                 .Order()
                 .ToList();
         }
@@ -41,19 +45,58 @@ public static class YearMigrator
         }
     }
 
-    /// <summary>Moves <c>sourceRoot\year</c> to <c>destinationRoot\year</c>.</summary>
+    /// <summary>The names of a year's folders in a projects folder: "2026", and as <paramref name="structures"/> name it.</summary>
+    public static IReadOnlyList<string> YearFolderNames(int year, IEnumerable<FolderStructure>? structures = null) =>
+        Known(structures).Select(s => s.YearFolderName(year)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+    private static List<FolderStructure> Known(IEnumerable<FolderStructure>? structures) =>
+        [FolderStructure.Standard, .. structures ?? []];
+
+    /// <summary>
+    /// Moves the year's folders (<c>sourceRoot\2026</c>, and <c>sourceRoot\Leto 2026</c> for a structure that names it so)
+    /// to <paramref name="destinationRoot"/>, each under its own name.
+    /// </summary>
     public static MigrationResult MoveYear(
         int year,
         string sourceRoot,
         string destinationRoot,
         Action<BackupProgress>? progress = null,
-        CancellationToken cancellation = default)
+        CancellationToken cancellation = default,
+        IEnumerable<FolderStructure>? structures = null)
     {
         var yearText = year.ToString("0000", CultureInfo.InvariantCulture);
-        var source = Path.Combine(PathUtil.Normalize(sourceRoot), yearText);
-        var destination = Path.Combine(PathUtil.Normalize(destinationRoot), yearText);
+        var names = YearFolderNames(year, structures).Where(name => Directory.Exists(Path.Combine(PathUtil.Normalize(sourceRoot), name))).ToList();
+        if (names.Count == 0)
+        {
+            throw BackupException.SourceUnreadable(Path.Combine(PathUtil.Normalize(sourceRoot), yearText), Loc.F("There is no {0} folder.", yearText));
+        }
+        MigrationResult? total = null;
+        foreach (var name in names)
+        {
+            var moved = MoveFolder(name, sourceRoot, destinationRoot, progress, cancellation);
+            total = total is null ? moved : total with
+            {
+                FilesMoved = total.FilesMoved + moved.FilesMoved,
+                BytesMoved = total.BytesMoved + moved.BytesMoved,
+                DuplicatesRemoved = total.DuplicatesRemoved + moved.DuplicatesRemoved,
+                Failures = [.. total.Failures, .. moved.Failures],
+                ItemsLeftBehind = total.ItemsLeftBehind + moved.ItemsLeftBehind,
+            };
+        }
+        return total!;
+    }
 
-        if (!Directory.Exists(source)) throw BackupException.SourceUnreadable(source, Loc.F("There is no {0} folder.", yearText));
+    /// <summary>Moves <c>sourceRoot\name</c> to <c>destinationRoot\name</c>.</summary>
+    private static MigrationResult MoveFolder(
+        string name,
+        string sourceRoot,
+        string destinationRoot,
+        Action<BackupProgress>? progress,
+        CancellationToken cancellation)
+    {
+        var source = Path.Combine(PathUtil.Normalize(sourceRoot), name);
+        var destination = Path.Combine(PathUtil.Normalize(destinationRoot), name);
+
         if (PathUtil.AreSame(source, destination) || PathUtil.IsInside(source, destination)) throw BackupException.DestinationIsSource();
         if (!Directory.Exists(destinationRoot)) throw BackupException.DestinationUnavailable(destinationRoot);
 

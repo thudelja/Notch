@@ -28,34 +28,78 @@ public struct YearMigrator {
         self.fileManager = fileManager
     }
 
-    /// The year folders (2025, 2026, …) inside a projects folder, oldest first.
-    public static func years(in root: URL, fileManager: FileManager = .default) -> [Int] {
+    /// The year folders (2025, 2026, …) inside a projects folder, oldest first. A year folder is named
+    /// as one of `structures` names it ("2026", "Leto 2026"); a plain "2026" always counts.
+    public static func years(in root: URL, structures: [FolderStructure] = [], fileManager: FileManager = .default) -> [Int] {
         guard let names = try? fileManager.contentsOfDirectory(atPath: root.path) else { return [] }
-        return names.compactMap { name -> Int? in
-            guard name.count == 4, let year = Int(name), (1900...2999).contains(year) else { return nil }
+        let known = [FolderStructure.standard] + structures
+        let years = names.compactMap { name -> Int? in
+            guard let year = known.lazy.compactMap({ $0.year(ofFolder: name) }).first else { return nil }
             var isDirectory: ObjCBool = false
             guard fileManager.fileExists(atPath: root.appendingPathComponent(name).path, isDirectory: &isDirectory),
                   isDirectory.boolValue
             else { return nil }
             return year
         }
-        .sorted()
+        return Array(Set(years)).sorted()
     }
 
-    /// Moves `sourceRoot/<year>` to `destinationRoot/<year>`.
+    /// The names of a year's folders in a projects folder: "2026", and as `structures` name it.
+    public static func yearFolderNames(_ year: Int, structures: [FolderStructure] = []) -> [String] {
+        var names: [String] = []
+        for structure in [FolderStructure.standard] + structures {
+            let name = structure.yearFolderName(year)
+            if !names.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) { names.append(name) }
+        }
+        return names
+    }
+
+    /// Moves the year's folders (`sourceRoot/2026`, and `sourceRoot/Leto 2026` for a structure that
+    /// names it so) to `destinationRoot`, each under its own name.
     public func moveYear(
         _ year: Int,
         from sourceRoot: URL,
         to destinationRoot: URL,
+        structures: [FolderStructure] = [],
         progress: @escaping BackupEngine.ProgressHandler = { _ in }
     ) throws -> MigrationResult {
-        let source = sourceRoot.standardizedFileURL.appendingPathComponent(String(year), isDirectory: true)
-        let destination = destinationRoot.standardizedFileURL.appendingPathComponent(String(year), isDirectory: true)
-
-        var isDirectory: ObjCBool = false
-        guard fileManager.fileExists(atPath: source.path, isDirectory: &isDirectory), isDirectory.boolValue else {
-            throw BackupError.sourceUnreadable(path: source.path, reason: String(localized: "There is no \(String(year)) folder."))
+        let names = Self.yearFolderNames(year, structures: structures).filter { name in
+            var isDirectory: ObjCBool = false
+            return fileManager.fileExists(atPath: sourceRoot.standardizedFileURL.appendingPathComponent(name).path, isDirectory: &isDirectory)
+                && isDirectory.boolValue
         }
+        guard !names.isEmpty else {
+            let missing = sourceRoot.standardizedFileURL.appendingPathComponent(String(year), isDirectory: true)
+            throw BackupError.sourceUnreadable(path: missing.path, reason: String(localized: "There is no \(String(year)) folder."))
+        }
+        var total: MigrationResult?
+        for name in names {
+            let moved = try moveFolder(name, from: sourceRoot, to: destinationRoot, progress: progress)
+            guard let sum = total else {
+                total = moved
+                continue
+            }
+            total = MigrationResult(
+                destination: sum.destination,
+                filesMoved: sum.filesMoved + moved.filesMoved,
+                bytesMoved: sum.bytesMoved + moved.bytesMoved,
+                duplicatesRemoved: sum.duplicatesRemoved + moved.duplicatesRemoved,
+                failures: sum.failures + moved.failures,
+                itemsLeftBehind: sum.itemsLeftBehind + moved.itemsLeftBehind
+            )
+        }
+        return total!
+    }
+
+    /// Moves `sourceRoot/<name>` to `destinationRoot/<name>`.
+    private func moveFolder(
+        _ name: String,
+        from sourceRoot: URL,
+        to destinationRoot: URL,
+        progress: @escaping BackupEngine.ProgressHandler
+    ) throws -> MigrationResult {
+        let source = sourceRoot.standardizedFileURL.appendingPathComponent(name, isDirectory: true)
+        let destination = destinationRoot.standardizedFileURL.appendingPathComponent(name, isDirectory: true)
         let sourcePath = fileManager.canonicalPath(of: source)
         let destinationPath = fileManager.canonicalPath(of: destination)
         if sourcePath == destinationPath || sourcePath.hasPrefix(destinationPath + "/") {
