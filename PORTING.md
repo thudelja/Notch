@@ -102,7 +102,7 @@ builds the same folders. A structure has:
 | `cameraFolders` | A folder per camera for the files | `true` |
 | `videoFolders` | Folders made in every video project that receives files | `Media`, `Project`, `Assets`, `Export` |
 | `mediaFolder` | The one of `videoFolders` that receives videos and audio; `""` puts them in the project folder | `Media` |
-| `yearPrefix`, `yearSuffix` (1.6) | Text before and after the year in the year folder's name, trimmed; left out of the JSON when there is none | none: `2026` |
+| `yearPrefix`, `yearSuffix` (1.5.2) | Text before and after the year in the year folder's name, trimmed; left out of the JSON when there is none | none: `2026` |
 
 Each level is an object with a `kind` and that kind's options; options a kind doesn't use are left
 out of the JSON.

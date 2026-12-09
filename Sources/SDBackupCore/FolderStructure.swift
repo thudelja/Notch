@@ -146,9 +146,9 @@ public struct FolderStructure: Codable, Hashable, Sendable {
     public var videoFolders: [String]
     /// The one of `videoFolders` that receives videos and audio; "" puts them in the project folder.
     public var mediaFolder: String
-    /// Text before the year in the year folder's name ("Leto" → "Leto 2026"), or nil (1.6).
+    /// Text before the year in the year folder's name ("Leto" → "Leto 2026"), or nil (1.5.2).
     public var yearPrefix: String?
-    /// Text after the year in the year folder's name ("Projekti" → "2026 Projekti"), or nil (1.6).
+    /// Text after the year in the year folder's name ("Projekti" → "2026 Projekti"), or nil (1.5.2).
     public var yearSuffix: String?
 
     public init(levels: [FolderLevel], cameraFolders: Bool = true, videoFolders: [String] = ["Media", "Project", "Assets", "Export"], mediaFolder: String = "Media",

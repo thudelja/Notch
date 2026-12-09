@@ -11,7 +11,7 @@ final class StructureDraft: ObservableObject {
     @Published var videoFolders: [EditableName] = []
     /// The video folder that receives videos and audio; nil puts them in the project folder.
     @Published var mediaFolderID: UUID?
-    /// Text before and after the year in the year folder's name ("Leto 2026", "2026 Projekti"; 1.6).
+    /// Text before and after the year in the year folder's name ("Leto 2026", "2026 Projekti"; 1.5.2).
     @Published var yearPrefix = ""
     @Published var yearSuffix = ""
 
@@ -189,7 +189,7 @@ private struct StructurePane: View {
                         Text(verbatim: draft.structure.yearFolderName(2026)).foregroundStyle(.secondary)
                     }
                     .help(String(localized: "The year always comes first, so a whole year can be moved to another drive."))
-                    // Text before and after the year (1.6).
+                    // Text before and after the year (1.5.2).
                     HStack(spacing: 8) {
                         TextField("Text before the year (optional)", text: $draft.yearPrefix, prompt: Text("Before"))
                             .labelsHidden()

@@ -192,7 +192,7 @@ internal static class SelfTest
                 var structureWindow = new FolderStructureWindow(structures) { Owner = settings };
                 structureWindow.Show();
                 Settle();
-                // 1.6: text before and after the year.
+                // 1.5.2: text before and after the year.
                 var yearBoxes = Descendants<TextBox>(structureWindow).Where(box => box.IsVisible && (Equals(box.Tag, "YearPrefix") || Equals(box.Tag, "YearSuffix"))).ToList();
                 if (yearBoxes.Count != 2 || photos.YearExample != "2026 Projekti" || !photos.Examples[0].Path.StartsWith("2026 Projekti\\", StringComparison.Ordinal))
                 {

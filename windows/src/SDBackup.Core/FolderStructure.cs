@@ -100,10 +100,10 @@ public sealed record FolderStructure
     /// <summary>Folders made in every video project.</summary>
     [JsonPropertyName("videoFolders")] public IReadOnlyList<string> VideoFolders { get; init; } = ["Media", "Project", "Assets", "Export"];
 
-    /// <summary>Text before the year in the year folder's name ("Leto" → "Leto 2026"), or null (1.6).</summary>
+    /// <summary>Text before the year in the year folder's name ("Leto" → "Leto 2026"), or null (1.5.2).</summary>
     [JsonPropertyName("yearPrefix")] public string? YearPrefix { get; init; }
 
-    /// <summary>Text after the year in the year folder's name ("Projekti" → "2026 Projekti"), or null (1.6).</summary>
+    /// <summary>Text after the year in the year folder's name ("Projekti" → "2026 Projekti"), or null (1.5.2).</summary>
     [JsonPropertyName("yearSuffix")] public string? YearSuffix { get; init; }
 
     /// <summary>The structure Notch has always used.</summary>
