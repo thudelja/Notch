@@ -140,22 +140,11 @@ struct SettingsView: View {
 
             Section("Cards") {
                 Toggle("Ask for a project as soon as a card is inserted", isOn: $settings.autoBackupEnabled)
-                Picker("Cards to import", selection: $settings.detection) {
-                    ForEach(CardDetection.allCases) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                }
-                Text(settings.detection.explanation)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Section("Safety") {
-                Toggle("Verify every copied file", isOn: $settings.verifyCopies)
-                Text("Reads each copy back and compares its SHA-256 checksum with the original. Slightly slower, strongly recommended.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
                 Toggle("Eject the card when the import finishes", isOn: $settings.ejectWhenDone)
+                Text("Cards in the built-in SD slot or a card reader, plus any removable drive with a camera (DCIM) folder.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Section("After importing") {
@@ -194,11 +183,8 @@ struct SettingsView: View {
                 }
                 Toggle("Open at login", isOn: $model.launchAtLogin)
                 Toggle("Show notifications", isOn: $settings.notificationsEnabled)
-                HStack {
-                    Button("Open Log") { model.openLog() }
-                    Button("Clear Recent") { model.clearHistory() }
-                        .disabled(model.history.isEmpty)
-                }
+                Button("Clear Recent") { model.clearHistory() }
+                    .disabled(model.history.isEmpty)
             }
 
             Section {
@@ -222,7 +208,6 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 520, height: 760)
-        .onChange(of: settings.detection) { _ in model.refreshConnectedVolumes() }
         .onChange(of: model.migration == nil) { _ in reloadYears() }
         .onChange(of: settings.destinationPath) { _ in reloadYears() }
         .onChange(of: settings.videosPath) { _ in

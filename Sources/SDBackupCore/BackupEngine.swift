@@ -374,7 +374,7 @@ public struct BackupEngine {
         var written: Int64 = 0
         while let chunk = try input.read(upToCount: Self.chunkSize), !chunk.isEmpty {
             try Task.checkCancellation()
-            if options.verifyCopies { hasher.update(data: chunk) }
+            hasher.update(data: chunk)
             try output.write(contentsOf: chunk)
             written += Int64(chunk.count)
             onBytes(Int64(chunk.count))
@@ -386,10 +386,9 @@ public struct BackupEngine {
         guard written == file.size else {
             throw BackupError.sizeMismatch(expected: file.size, actual: written)
         }
-        if options.verifyCopies {
-            guard try Self.sha256(of: temporary) == hasher.finalize() else {
-                throw BackupError.verificationFailed
-            }
+        // Every copy is read back and compared with the original.
+        guard try Self.sha256(of: temporary) == hasher.finalize() else {
+            throw BackupError.verificationFailed
         }
 
         Self.copyExtendedAttributes(from: file.url, to: temporary)

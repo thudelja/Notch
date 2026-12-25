@@ -296,15 +296,15 @@ isn't an entry of the list.
 A volume is a candidate when it is removable media: removable, local, not the system volume and
 not a disk image. External hard drives and SSDs are excluded (they are not removable media).
 
-In the default mode ("SD and camera cards") a candidate must also either:
+A candidate must also either:
 
 - sit in an SD card reader (Mac: protocol `Secure Digital`, or a device, vendor or media name
   containing one of the words `sd sdhc sdxc microsd card cardreader reader mmc crw multicard
   cfexpress`), or
 - contain one of the folders `DCIM`, `PRIVATE`, `AVCHD`, `MP_ROOT` at its root.
 
-In "any removable drive" mode every candidate counts. A volume that contains the projects folder is
-never a card.
+A volume that contains the projects folder is never a card. (Earlier versions had an "any removable
+drive" mode; its saved setting, `cardDetection` or `Detection`, is ignored.)
 
 **Card ID:** the volume's UUID (Mac). If there is none, `<volume name>-<capacity in bytes>`.
 Reformatting a card changes its ID, so a reformatted card starts with a fresh import record.
@@ -457,7 +457,7 @@ folder) and options. Guarantees:
 3. **Free space:** refuse to start unless the files to copy plus 200 MB fit on the destination.
    Running out of space mid-way stops the run.
 4. **Staged writes:** each file is written to `<destination root>/.sdbackup-staging/<random>`, then
-   flushed to disk (`fsync`). Then, with verification on, it is read back from disk, bypassing the
+   flushed to disk (`fsync`). Then it is always read back from disk, bypassing the
    cache, and its SHA-256 is compared with the SHA-256 computed while reading the source. Then the
    source's modification and creation dates (and, on Mac, extended attributes such as Finder tags)
    are applied, and the file is **moved** into place. The move fails rather than overwrite. The
@@ -479,7 +479,7 @@ folder that only contains a year (`Clients 2026`) is never moved.
 
 1. Refuse if the destination is the same folder, or if the chosen drive folder doesn't exist.
 2. Recreate **every folder**, including empty ones.
-3. Copy every file with the copy engine in **strict** mode with verification **always on**.
+3. Copy every file with the copy engine in **strict** mode.
 4. As soon as each file is safely in place, **delete the original**. A file that couldn't be
    copied, checked or deleted stays and is reported.
 5. Afterwards delete `.DS_Store` and `._*` files and empty folders in the old year folder, deepest
@@ -560,7 +560,7 @@ These hold paths or IDs that only make sense on one computer. They are not share
 | Project cache | `…/SD Backup/projects.json` | `{"formatVersion": 2, "projects": [...]}`, same project objects as 7.1 |
 | Import records | `…/SD Backup/Imports/<card ID>.json` | section 7.3 |
 | Multi-day shoots | `…/SD Backup/series.json` | `[{id, name, started, lastUsed, finished}]` (section 2.5) |
-| Settings, camera names, history | UserDefaults (`destinationPath`, `videosPath`, `autoBackupEnabled`, `cardDetection`, `verifyCopies`, `ejectWhenDone`, `notificationsEnabled`, `photoApp`, `lastMigrationPath`, `language`, `pinnedProjects`, `AppleLanguages`, `cameraModelAliases`, `cameraCardAliases`, `importHistory`) | |
+| Settings, camera names, history | UserDefaults (`destinationPath`, `videosPath`, `autoBackupEnabled`, `ejectWhenDone`, `notificationsEnabled`, `photoApp`, `lastMigrationPath`, `language`, `pinnedProjects`, `AppleLanguages`, `cameraModelAliases`, `cameraCardAliases`, `importHistory`) | |
 | Log | `~/Library/Logs/SD Backup/backups.log` | plain text |
 
 The Mac folders keep the app's earlier name, SD Backup, so existing data carries over. The Mac app's

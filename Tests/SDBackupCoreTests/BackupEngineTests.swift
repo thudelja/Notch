@@ -31,8 +31,8 @@ final class BackupEngineTests: XCTestCase {
     }
 
     @discardableResult
-    private func runBackup(verify: Bool = true) throws -> BackupResult {
-        try BackupEngine(options: BackupOptions(verifyCopies: verify, reservedFreeSpace: 0))
+    private func runBackup() throws -> BackupResult {
+        try BackupEngine(options: BackupOptions(reservedFreeSpace: 0))
             .run(source: card, destinationRoot: backups, cardFolderName: "CARD")
     }
 

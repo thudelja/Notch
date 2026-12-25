@@ -109,7 +109,7 @@ public static class YearMigrator
 
         var deleteFailures = new List<BackupFailure>();
         var duplicatesRemoved = 0;
-        var engine = new BackupEngine(new BackupOptions(VerifyCopies: true, CompareDuplicateContents: true));
+        var engine = new BackupEngine(new BackupOptions(CompareDuplicateContents: true));
         var result = engine.Copy(
             items,
             source,

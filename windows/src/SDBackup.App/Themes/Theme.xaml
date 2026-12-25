@@ -155,46 +155,6 @@
     <!-- ===================================================================== Buttons -->
 
     <!-- Windows 11 Quick Settings style: a rounded tile with an icon, the label underneath. -->
-    <Style x:Key="QuickToggle" TargetType="ToggleButton">
-        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-        <Setter Property="Background" Value="{DynamicResource SubtleBrush}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeBrush}" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ToggleButton">
-                    <StackPanel Background="Transparent">
-                        <Border x:Name="Tile" Height="48" CornerRadius="6" BorderThickness="1"
-                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <TextBlock Margin="0,6,0,0" HorizontalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis"
-                                   Foreground="{DynamicResource TextPrimaryBrush}"
-                                   Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
-                    </StackPanel>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource SubtleHoverBrush}" />
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource AccentBrush}" />
-                            <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                            <Setter Property="Foreground" Value="{DynamicResource AccentForegroundBrush}" />
-                        </Trigger>
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsChecked" Value="True" />
-                                <Condition Property="IsMouseOver" Value="True" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource AccentHoverBrush}" />
-                        </MultiTrigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <Style x:Key="QuickButton" TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
         <Setter Property="Background" Value="{DynamicResource SubtleBrush}" />

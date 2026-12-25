@@ -8,8 +8,6 @@ namespace SDBackup.Core;
 public sealed record SourceFile(string FullPath, string RelativePath, long Size, DateTime ModifiedUtc, DateTime? CreatedUtc);
 
 public sealed record BackupOptions(
-    // Re-read every copied file and compare its SHA-256 with the source.
-    bool VerifyCopies = true,
     // Free space, in bytes, that must remain on the destination afterwards.
     long ReservedFreeSpace = 200L * 1024 * 1024,
     // Treat a same-named file at the destination as a duplicate only if its bytes match, even when

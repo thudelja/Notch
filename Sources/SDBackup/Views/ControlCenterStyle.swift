@@ -1,7 +1,7 @@
 import SwiftUI
 
-// Building blocks that mimic macOS Control Center: rounded translucent modules, circular toggle
-// buttons that fill with the accent colour when on, and capsule "slider" progress bars.
+// Building blocks that mimic macOS Control Center: rounded translucent modules, circular
+// symbols that fill with the accent colour when on, and capsule "slider" progress bars.
 
 enum ControlCenterMetrics {
     static let panelWidth: CGFloat = 320
@@ -36,14 +36,12 @@ struct ModuleBackground: View {
 }
 
 struct Module<Content: View>: View {
-    /// Stretch to the height offered by the parent (used for the two-column top row).
-    var fillsHeight = false
     @ViewBuilder var content: Content
 
     var body: some View {
         content
             .padding(ControlCenterMetrics.modulePadding)
-            .frame(maxWidth: .infinity, maxHeight: fillsHeight ? .infinity : nil, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
             .background(ModuleBackground())
     }
 }
@@ -114,33 +112,6 @@ struct CircleIcon: View {
             .frame(width: size, height: size)
             .background(Circle().fill(isOn ? tint : Color.primary.opacity(0.1)))
             .animation(.easeOut(duration: 0.15), value: isOn)
-    }
-}
-
-/// Circle + title + "On"/"Off", like the Wi-Fi and Bluetooth rows in Control Center.
-struct ControlCenterToggleStyle: ToggleStyle {
-    let symbol: String
-
-    func makeBody(configuration: Configuration) -> some View {
-        Button {
-            configuration.isOn.toggle()
-        } label: {
-            HStack(spacing: 8) {
-                CircleIcon(symbol: symbol, isOn: configuration.isOn)
-                VStack(alignment: .leading, spacing: 0) {
-                    configuration.label
-                        .font(.moduleTitle)
-                        .lineLimit(1)
-                    Text(configuration.isOn ? String(localized: "On") : String(localized: "Off"))
-                        .font(.moduleSubtitle)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(configuration.isOn ? String(localized: "On") : String(localized: "Off"))
     }
 }
 

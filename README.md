@@ -258,14 +258,13 @@ is switched off.
 
 The panel is styled like Control Center:
 
-- **Toggles**: Auto Import (read and ask as soon as a card is inserted), Verify (SHA-256 check of
-  every copy), Auto Eject.
 - **Projects** opens the projects folder. **Settings** opens all options.
 - **Import**: the shoot-date and camera choices described above.
 - **Status**: reading progress, or import progress with size, file count, time left and a cancel
   button.
 - **Cards** lists connected cards, when each was last imported, and **Import** / **Eject** buttons.
 - **Recent** shows the last imports. Click one to open its project folder.
+- **Open Log** opens the record of every import.
 
 Ejecting a card in Finder while it is being read or imported stops that work so the card can be
 ejected. If macOS says the disk is still in use, eject it again.
@@ -276,10 +275,9 @@ ejected. If macOS says the disk is still in use, eject it again.
   an SSD). Videos of new projects then go there, with their own folder structure; existing projects
   stay where they are. Also the **folder structures** for photos and videos (see above).
 - **Multi-day shoots:** finish or reopen them (see above).
-- **Ask for a project as soon as a card is inserted.**
-- **Which cards count:** SD and camera cards, or any removable drive. External hard drives and
-  SSDs are never included.
-- **Verify** and **eject**.
+- **Cards:** ask for a project as soon as a card is inserted, and eject the card when the import
+  finishes. SD and camera cards count: anything in an SD slot or card reader, and any removable drive
+  with a camera (DCIM) folder. External hard drives and SSDs are never included.
 - **Open new photos in Lightroom Classic or Lightroom** after an import (Settings › After
   importing). The app opens its own import window with the photos from that import; videos
   aren't sent. In Lightroom Classic, choose **Add** to keep the photos where Notch put them.

@@ -33,13 +33,9 @@
 "After each import, Lightroom opens its Add Photos window with the new photos. Lightroom copies them into its own library and syncs them to Adobe’s cloud." = "Po vsakem uvozu Lightroom odpre svoje okno Add Photos z novimi fotografijami. Lightroom jih kopira v svojo knjižnico in jih sinhronizira z Adobovim oblakom.";
 "After importing" = "Po uvozu";
 "Already there · from %@" = "Že na mestu · iz %1$@";
-"Also includes USB flash drives and other removable media. External hard drives and SSDs are never included." = "Vključuje tudi pogone USB in druge izmenljive medije. Zunanji trdi diski in SSD-ji niso nikoli vključeni.";
 "An import is in progress" = "Uvoz poteka";
 "Ana Wedding" = "Poroka Ana";
-"Any removable drive" = "Vsak izmenljivi pogon";
 "Ask for a project as soon as a card is inserted" = "Vprašaj za projekt takoj, ko je kartica vstavljena";
-"Auto Eject" = "Samodejno izvrzi";
-"Auto Import" = "Samodejni uvoz";
 "Auto Import Is Off" = "Samodejni uvoz je izklopljen";
 "Backup progress" = "Napredek kopiranja";
 "Camera" = "Fotoaparat";
@@ -48,9 +44,7 @@
 "Cancelled. Files copied so far were kept." = "Preklicano. Do zdaj kopirane datoteke so ohranjene.";
 "Cards" = "Kartice";
 "Cards in the built-in SD slot or a card reader, plus any removable drive with a camera (DCIM) folder." = "Kartice v vgrajeni reži SD ali čitalniku kartic ter vsak izmenljivi pogon z mapo fotoaparata (DCIM).";
-"Cards to import" = "Kartice za uvoz";
 "Change…" = "Spremeni …";
-"Check every copy against the original (SHA-256)" = "Preveri vsako kopijo z izvirnikom (SHA-256)";
 "Checking the card" = "Preverjanje kartice";
 "Checking the project folders…" = "Preverjanje map projekta …";
 "Checking what’s already on the drive…" = "Preverjanje, kaj je že na pogonu …";
@@ -83,7 +77,6 @@
 "Don’t open" = "Ne odpri";
 "Each file is deleted from this Mac once its copy is verified." = "Vsaka datoteka se izbriše s tega Maca, ko je njena kopija preverjena.";
 "Eject %@" = "Izvrzi %1$@";
-"Eject the card when its import finishes" = "Izvrzi kartico, ko se njen uvoz konča";
 "Eject the card when the import finishes" = "Izvrzi kartico, ko se uvoz konča";
 "Eject “%@”" = "Izvrzi „%1$@“";
 "English names" = "Angleška imena";
@@ -181,9 +174,7 @@
 "Notch remembers which files of each card were imported, so a card you insert again only offers new files. It also remembers the folder name you gave each camera." = "Notch si zapomni, katere datoteke na vsaki kartici so bile uvožene, zato kartica, ki jo vstavite znova, ponudi le nove datoteke. Zapomni si tudi ime mape, ki ste ga dali vsakemu fotoaparatu.";
 "Notch switches to the new language when it starts again." = "Notch preklopi na nov jezik ob naslednjem zagonu.";
 "Nothing new on “%@”" = "Na „%1$@“ ni nič novega";
-"Off" = "Izklopljeno";
 "Off: the files go straight into the folders you picked, in their camera folders." = "Izklopljeno: datoteke gredo naravnost v izbrane mape, v mape fotoaparatov.";
-"On" = "Vklopljeno";
 "Only the Unedited / Exported folders can go inside the project folder." = "V mapo projekta lahko gresta le mapi Neurejeno / Izvoženo.";
 "Open %@" = "Odpri %1$@";
 "Open Log" = "Odpri dnevnik";
@@ -210,10 +201,8 @@
 "Queued" = "V čakalni vrsti";
 "Quit" = "Zapri";
 "Quit Notch" = "Zapri Notch";
-"Read cards automatically when they’re inserted and ask which project they belong to" = "Samodejno preberi kartice, ko so vstavljene, in vprašaj, kateremu projektu pripadajo";
 "Reading Card" = "Branje kartice";
 "Reading…" = "Branje …";
-"Reads each copy back and compares its SHA-256 checksum with the original. Slightly slower, strongly recommended." = "Vsako kopijo prebere nazaj in primerja njeno kontrolno vsoto SHA-256 z izvirnikom. Nekoliko počasneje, toplo priporočeno.";
 "Ready" = "Pripravljeno";
 "Recent" = "Nedavno";
 "Remove this folder" = "Odstrani to mapo";
@@ -223,8 +212,6 @@
 "Reset Videos to Standard" = "Ponastavi videoposnetke na privzeto";
 "Restart" = "Znova zaženi";
 "Restart Now" = "Znova zaženi zdaj";
-"SD and camera cards" = "Kartice SD in kartice fotoaparatov";
-"Safety" = "Varnost";
 "Same as Photos" = "Enako kot fotografije";
 "Same as photos" = "Enako kot fotografije";
 "Same as the Mac" = "Kot Mac";
@@ -276,8 +263,6 @@
 "Use Photo / Video only once." = "Mapo za fotografije oziroma videoposnetke uporabite le enkrat.";
 "Use Unedited / Exported only once." = "Neurejeno / Izvoženo uporabite le enkrat.";
 "Use the month only once." = "Mesec uporabite le enkrat.";
-"Verify" = "Preveri";
-"Verify every copied file" = "Preveri vsako kopirano datoteko";
 "Video" = "Video";
 "Video Folder" = "Mapa za videoposnetke";
 "Video folder" = "Mapa za videoposnetke";

@@ -120,7 +120,7 @@ public struct YearMigrator {
 
         var deleteFailures: [BackupFailure] = []
         var duplicatesRemoved = 0
-        let engine = BackupEngine(options: BackupOptions(verifyCopies: true, compareDuplicateContents: true))
+        let engine = BackupEngine(options: BackupOptions(compareDuplicateContents: true))
         let result = try engine.copy(
             items,
             from: source,

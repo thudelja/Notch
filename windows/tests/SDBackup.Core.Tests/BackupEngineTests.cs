@@ -15,8 +15,8 @@ public sealed class BackupEngineTests : Sandbox
 
     private string WriteCard(string relative, string contents, DateTime? modifiedUtc = null) => Write(_card, relative, contents, modifiedUtc);
 
-    private BackupResult RunBackup(bool verify = true) =>
-        new BackupEngine(new BackupOptions(VerifyCopies: verify, ReservedFreeSpace: 0)).Run(_card, _backups, "CARD");
+    private BackupResult RunBackup() =>
+        new BackupEngine(new BackupOptions(ReservedFreeSpace: 0)).Run(_card, _backups, "CARD");
 
     private string BackedUp(string relative) => PathUtil.Join(Path.Combine(_backups, "CARD"), relative);
 

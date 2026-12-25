@@ -76,8 +76,7 @@ yourself don't trigger SmartScreen.
 
 The panel shows, from top to bottom:
 
-- **Quick settings tiles:** Auto import, Verify and Auto eject. Below them, buttons that open the
-  projects folder, Settings and the log.
+- **Two buttons** that open the projects folder and Settings.
 - **Import:** one row per shoot date with a project picker (Choose a project…, New project, New
   multi-day shoot…, New in “…” for each open multi-day shoot, In “…” for each remembered folder, Same as
   the previous day, Same as another new project, your pinned projects, then your last two projects), a tick box to
@@ -92,6 +91,10 @@ The panel shows, from top to bottom:
 - **Progress:** reading a card, an import, or a year being moved, each with a cancel button.
 - **Cards:** connected cards, when each was last imported, and **Import** and **Eject** buttons.
 - **Recent:** the last imports. Click one to open its folder.
+- **Open log:** the record of every import, at the bottom of the panel.
+
+**Settings › Cards** has two switches: ask for a project as soon as a card is inserted, and eject the
+card when the import finishes. Every copy is always verified.
 
 **Settings › Folder structure…** changes how new projects are laid out, with a **Photos** and a
 **Videos** tab (each has its own structure): text before or after the year in the year folder's name

@@ -261,8 +261,6 @@ izklopljeni vnos.
 
 Podokno je oblikovano kot Nadzorno središče (Control Center):
 
-- **Stikala:** Samodejni uvoz (preberi in vprašaj takoj, ko je kartica vstavljena), Preveri
-  (preverjanje vsake kopije s SHA-256), Samodejno izvrzi.
 - **Projekti** odpre mapo s projekti. **Nastavitve** odpre vse možnosti.
 - **Uvoz:** izbira datumov snemanja in fotoaparatov, opisana zgoraj.
 - **Stanje:** napredek branja ali napredek uvoza z velikostjo, številom datotek, preostalim časom in
@@ -270,6 +268,7 @@ Podokno je oblikovano kot Nadzorno središče (Control Center):
 - **Kartice:** priključene kartice, kdaj je bila vsaka nazadnje uvožena, ter gumba **Uvozi** in
   **Izvrzi**.
 - **Nedavno:** zadnji uvozi. Kliknite enega, da odprete mapo projekta.
+- **Odpri dnevnik** odpre zapis vseh uvozov.
 
 Če kartico izvržete v Finderju, medtem ko se bere ali uvaža, se to delo ustavi, da se kartica lahko
 izvrže. Če macOS sporoči, da je disk še v uporabi, ga izvrzite znova.
@@ -280,10 +279,9 @@ izvrže. Če macOS sporoči, da je disk še v uporabi, ga izvrzite znova.
   SSD-ju). Videoposnetki novih projektov gredo potem tja, s svojo strukturo map; obstoječi projekti
   ostanejo, kjer so. Tu sta tudi **strukturi map** za fotografije in videoposnetke (glejte zgoraj).
 - **Večdnevna snemanja:** zaključite jih ali znova odprite (glejte zgoraj).
-- **Vprašaj za projekt takoj, ko je kartica vstavljena.**
-- **Katere kartice štejejo:** kartice SD in kartice fotoaparatov ali vsak izmenljivi pogon. Zunanji
-  trdi diski in SSD-ji niso nikoli vključeni.
-- **Preverjanje** in **izvrženje**.
+- **Kartice:** vprašaj za projekt takoj, ko je kartica vstavljena, in izvrzi kartico po končanem
+  uvozu. Štejejo kartice SD in kartice fotoaparatov: vse v reži SD ali čitalniku kartic ter vsak
+  izmenljivi pogon z mapo fotoaparata (DCIM). Zunanji trdi diski in SSD-ji niso nikoli vključeni.
 - **Odpri nove fotografije v Lightroom Classic ali Lightroom** po uvozu (Nastavitve › Po uvozu).
   Aplikacija odpre svoje okno za uvoz s fotografijami tega uvoza; videoposnetki se ne pošljejo. V
   Lightroom Classic izberite **Add**, da fotografije ostanejo, kamor jih je dal Notch. Lightroom jih

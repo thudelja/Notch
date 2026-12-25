@@ -19,16 +19,13 @@ public struct SourceFile: Sendable, Equatable {
 }
 
 public struct BackupOptions: Sendable {
-    /// Re-read every copied file from the destination and compare its SHA-256 with the source.
-    public var verifyCopies: Bool
     /// Free space, in bytes, that must remain on the destination after the backup.
     public var reservedFreeSpace: Int64
     /// Treat a same-named file at the destination as a duplicate only if its bytes match, even when
     /// size and date already match. Used when the source is deleted afterwards.
     public var compareDuplicateContents: Bool
 
-    public init(verifyCopies: Bool = true, reservedFreeSpace: Int64 = 200 * 1024 * 1024, compareDuplicateContents: Bool = false) {
-        self.verifyCopies = verifyCopies
+    public init(reservedFreeSpace: Int64 = 200 * 1024 * 1024, compareDuplicateContents: Bool = false) {
         self.reservedFreeSpace = reservedFreeSpace
         self.compareDuplicateContents = compareDuplicateContents
     }

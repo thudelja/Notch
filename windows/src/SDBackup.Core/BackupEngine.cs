@@ -309,7 +309,7 @@ public sealed class BackupEngine
                 while ((read = input.ReadAtLeast(buffer, buffer.Length, throwOnEndOfStream: false)) > 0)
                 {
                     cancellation.ThrowIfCancellationRequested();
-                    if (_options.VerifyCopies) hasher.AppendData(buffer, 0, read);
+                    hasher.AppendData(buffer, 0, read);
                     output.Write(buffer, 0, read);
                     written += read;
                     onBytes(read);
@@ -318,11 +318,8 @@ public sealed class BackupEngine
             }
 
             if (written != file.Size) throw BackupException.SizeMismatch(file.Size, written);
-            if (_options.VerifyCopies)
-            {
-                var expected = hasher.GetHashAndReset();
-                if (!Sha256(temporary, cancellation).AsSpan().SequenceEqual(expected)) throw BackupException.VerificationFailed();
-            }
+            // Every copy is read back and compared with the original.
+            if (!Sha256(temporary, cancellation).AsSpan().SequenceEqual(hasher.GetHashAndReset())) throw BackupException.VerificationFailed();
 
             File.SetLastWriteTimeUtc(temporary, file.ModifiedUtc);
             if (file.CreatedUtc is DateTime created && (OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()))

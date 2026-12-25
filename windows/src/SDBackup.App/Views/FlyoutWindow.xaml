@@ -36,6 +36,8 @@
                 <DockPanel DockPanel.Dock="Bottom" Margin="4,2,4,0">
                     <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T 'Quit Notch'}"
                             Command="{Binding QuitCommand}" />
+                    <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="{l:T 'Open log'}" Margin="0,0,16,0"
+                            Command="{Binding OpenLogCommand}" />
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Image Source="/Assets/Notch.png" Width="16" Height="16" Margin="0,0,6,0"
                                RenderOptions.BitmapScalingMode="HighQuality" />
@@ -47,36 +49,15 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <StackPanel>
 
-                <!-- ============================================================ Quick settings -->
-                <UniformGrid Columns="3">
-                    <ToggleButton Style="{StaticResource QuickToggle}" Tag="{l:T 'Auto import'}" Margin="0,0,6,10"
-                                  IsChecked="{Binding Settings.AutoImport}"
-                                  ToolTip="{l:T 'Read cards as soon as they’re inserted and ask which project they belong to'}">
-                        <TextBlock Style="{StaticResource IconText}" Text="&#xE895;" />
-                    </ToggleButton>
-                    <ToggleButton Style="{StaticResource QuickToggle}" Tag="{l:T 'Verify'}" Margin="3,0,3,10"
-                                  IsChecked="{Binding Settings.VerifyCopies}"
-                                  ToolTip="{l:T 'Check every copy against the original (SHA-256)'}">
-                        <TextBlock Style="{StaticResource IconText}" Text="&#xEA18;" />
-                    </ToggleButton>
-                    <ToggleButton x:Name="EjectToggle" Style="{StaticResource QuickToggle}" Tag="{l:T 'Auto eject'}" Margin="6,0,0,10"
-                                  IsChecked="{Binding Settings.EjectWhenDone}"
-                                  ToolTip="{l:T 'Eject the card when its import finishes'}">
-                        <Path Data="{StaticResource EjectGeometry}" Width="16" Height="16" Stretch="Uniform"
-                              Fill="{Binding Foreground, ElementName=EjectToggle}" />
-                    </ToggleButton>
-
+                <!-- ============================================================ Projects folder, Settings -->
+                <UniformGrid Columns="2">
                     <Button Style="{StaticResource QuickButton}" Tag="{Binding ProjectsFolderName}" Margin="0,0,6,10"
                             Command="{Binding OpenProjectsFolderCommand}" ToolTip="{l:T 'Open the projects folder'}">
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE8B7;" />
                     </Button>
-                    <Button Style="{StaticResource QuickButton}" Tag="{l:T 'Settings'}" Margin="3,0,3,10"
+                    <Button Style="{StaticResource QuickButton}" Tag="{l:T 'Settings'}" Margin="6,0,0,10"
                             Command="{Binding OpenSettingsCommand}">
                         <TextBlock Style="{StaticResource IconText}" Text="&#xE713;" />
-                    </Button>
-                    <Button Style="{StaticResource QuickButton}" Tag="{l:T 'Log'}" Margin="6,0,0,10"
-                            Command="{Binding OpenLogCommand}" ToolTip="{l:T 'Open the import log'}">
-                        <TextBlock Style="{StaticResource IconText}" Text="&#xE8A5;" />
                     </Button>
                 </UniformGrid>
 

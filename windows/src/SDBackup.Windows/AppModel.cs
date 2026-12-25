@@ -93,7 +93,7 @@ public sealed class AppModel : ObservableObject, IDisposable
         Settings.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(AppSettings.AutoImport)) UpdateIdleStatus();
-            if (e.PropertyName is nameof(AppSettings.Detection) or nameof(AppSettings.ProjectsFolder)) RefreshCards();
+            if (e.PropertyName is nameof(AppSettings.ProjectsFolder)) RefreshCards();
             if (e.PropertyName is nameof(AppSettings.ProjectsFolder) or nameof(AppSettings.VideosFolder))
             {
                 OnPropertyChanged(nameof(ProjectsFolderName));
@@ -266,9 +266,8 @@ public sealed class AppModel : ObservableObject, IDisposable
 
     private bool IsEligible(VolumeInfo volume)
     {
-        if (!volume.IsRemovableMedia) return false;
-        if (PathUtil.IsInside(Settings.ProjectsFolder, volume.Root)) return false; // The projects folder is on this drive.
-        return Settings.Detection == CardDetection.AnyRemovable || volume.LooksLikeMemoryCard;
+        // Not the drive the projects folder is on.
+        return volume.LooksLikeMemoryCard && !PathUtil.IsInside(Settings.ProjectsFolder, volume.Root);
     }
 
     public CardStatus StatusOf(VolumeInfo volume)
@@ -524,7 +523,6 @@ public sealed class AppModel : ObservableObject, IDisposable
         _importStopReason = null;
         var status = new StatusViewModel(TaskKind.Importing, Loc.T("Importing"), $"{job.Volume.Name} → {job.Title}", CancelImportCommand);
         AddTask(status, first: true);
-        var options = new BackupOptions(VerifyCopies: Settings.VerifyCopies);
         // Projects moved to another drive are imported there; if it isn't connected, the copy stops with "connect the drive".
         var roots = job.Projects.Select(p => p.RootPath).Distinct(PathUtil.Comparer).ToList();
         var destination = roots.Count == 1 ? roots[0] : Settings.ProjectsFolder;
@@ -541,7 +539,7 @@ public sealed class AppModel : ObservableObject, IDisposable
             result = await Task.Run(() =>
             {
                 using var awake = KeepAwake.Begin();
-                return new BackupEngine(options).Copy(job.Plan.Items, job.Volume.Root, destination, job.Plan.FoldersToCreate,
+                return new BackupEngine().Copy(job.Plan.Items, job.Volume.Root, destination, job.Plan.FoldersToCreate,
                     progress: p => _dispatcher.InvokeAsync(() =>
                         status.ShowCopyProgress(p, Loc.T("Checking the project folders…"), Loc.T("Everything is already in the project."))),
                     cancellation: cancellation.Token);

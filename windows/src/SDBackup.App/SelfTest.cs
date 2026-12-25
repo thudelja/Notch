@@ -111,6 +111,12 @@ internal static class SelfTest
                 {
                     throw new InvalidOperationException("The panel still has a Change… button.");
                 }
+                // On top only the projects folder and Settings: the switches are in Settings, the log is in the footer.
+                var tiles = Descendants<System.Windows.Controls.Primitives.UniformGrid>(flyout).First().Children;
+                if (tiles.Count != 2 || Descendants<Button>(flyout).Count(button => button.IsVisible && Equals(button.Content, Loc.T("Open log"))) != 1)
+                {
+                    throw new InvalidOperationException($"The panel has {tiles.Count} button(s) on top, or not one “Open log”.");
+                }
                 var holdButtons = Descendants<HoldButton>(flyout).Where(button => button.IsVisible).ToList();
                 if (holdButtons.Count != (dark ? 0 : 1)) throw new InvalidOperationException($"The panel shows {holdButtons.Count} “Hold to finish” button(s).");
                 if (!dark)

@@ -9,13 +9,9 @@ struct MenuContentView: View {
 
     var body: some View {
         VStack(spacing: ControlCenterMetrics.spacing) {
-            HStack(alignment: .top, spacing: ControlCenterMetrics.spacing) {
-                toggles
-                VStack(spacing: ControlCenterMetrics.spacing) {
-                    folderTile
-                    settingsTile
-                }
-                .frame(width: ControlCenterMetrics.columnWidth)
+            HStack(spacing: ControlCenterMetrics.spacing) {
+                folderTile.frame(width: ControlCenterMetrics.columnWidth)
+                settingsTile.frame(width: ControlCenterMetrics.columnWidth)
             }
             .fixedSize(horizontal: false, vertical: true)
 
@@ -64,23 +60,6 @@ struct MenuContentView: View {
     }
 
     // MARK: - Top row
-
-    private var toggles: some View {
-        Module(fillsHeight: true) {
-            VStack(alignment: .leading, spacing: 10) {
-                Toggle("Auto Import", isOn: $settings.autoBackupEnabled)
-                    .toggleStyle(ControlCenterToggleStyle(symbol: "arrow.triangle.2.circlepath"))
-                    .help("Read cards automatically when they’re inserted and ask which project they belong to")
-                Toggle("Verify", isOn: $settings.verifyCopies)
-                    .toggleStyle(ControlCenterToggleStyle(symbol: "checkmark.shield.fill"))
-                    .help("Check every copy against the original (SHA-256)")
-                Toggle("Auto Eject", isOn: $settings.ejectWhenDone)
-                    .toggleStyle(ControlCenterToggleStyle(symbol: "eject.fill"))
-                    .help("Eject the card when its import finishes")
-            }
-        }
-        .frame(width: ControlCenterMetrics.columnWidth)
-    }
 
     private var folderTile: some View {
         Button {

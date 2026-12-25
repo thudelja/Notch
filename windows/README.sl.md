@@ -82,8 +82,7 @@ ne sprožijo SmartScreena.
 
 Podokno od zgoraj navzdol prikazuje:
 
-- **Ploščice hitrih nastavitev:** Samodejni uvoz, Preveri in Samodejno izvrzi. Pod njimi so gumbi, ki
-  odprejo mapo s projekti, nastavitve in dnevnik.
+- **Gumba**, ki odpreta mapo s projekti in nastavitve.
 - **Uvoz:** vrstica za vsak datum snemanja z izbiro projekta (Izberite projekt …, Nov projekt, Novo
   večdnevno snemanje …, Nov v „…“ za vsako odprto večdnevno snemanje, V „…“ za vsako zapomnjeno mapo,
   Enako kot prejšnji dan, Enako kot drug nov projekt, pripeti projekti, nato zadnja dva projekta), kljukica za uvoz
@@ -99,6 +98,10 @@ Podokno od zgoraj navzdol prikazuje:
 - **Napredek:** branje kartice, uvoz ali premik leta, vsak z gumbom za preklic.
 - **Kartice:** priključene kartice, kdaj je bila vsaka nazadnje uvožena, ter gumba **Uvozi** in **Izvrzi**.
 - **Nedavno:** zadnji uvozi. Kliknite enega, da odprete njegovo mapo.
+- **Odpri dnevnik:** zapis vseh uvozov, na dnu podokna.
+
+**Nastavitve › Kartice** imajo dve stikali: vprašaj za projekt takoj, ko je kartica vstavljena, in izvrzi
+kartico po končanem uvozu. Vsaka kopija se vedno preveri.
 
 **Nastavitve › Struktura map …** spremeni, kako so urejeni novi projekti, z zavihkoma
 **Fotografije** in **Videoposnetki** (vsak ima svojo strukturo): besedilo pred letnico ali za njo v imenu

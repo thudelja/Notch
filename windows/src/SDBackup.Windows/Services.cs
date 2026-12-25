@@ -101,14 +101,6 @@ public sealed class DriveWatcher : IDisposable
     }
 }
 
-public enum CardDetection
-{
-    /// <summary>Cards in an SD slot or card reader, plus any removable drive with a camera folder.</summary>
-    MemoryCards,
-    /// <summary>Also USB flash drives and other removable media.</summary>
-    AnyRemovable,
-}
-
 /// <summary>An entry in Settings › Language: a setting value and its name.</summary>
 public sealed record LanguageChoice(string Value, string Title);
 
@@ -120,8 +112,6 @@ public sealed class AppSettings : ObservableObject
         public string? ProjectsFolder { get; init; }
         public string? VideosFolder { get; init; }
         public bool AutoImport { get; init; } = true;
-        [JsonConverter(typeof(JsonStringEnumConverter))] public CardDetection Detection { get; init; } = CardDetection.MemoryCards;
-        public bool VerifyCopies { get; init; } = true;
         public bool EjectWhenDone { get; init; }
         public bool NotificationsEnabled { get; init; } = true;
         public string? LastMigrationPath { get; init; }
@@ -134,8 +124,6 @@ public sealed class AppSettings : ObservableObject
     private string _projectsFolder;
     private string _videosFolder;
     private bool _autoImport;
-    private CardDetection _detection;
-    private bool _verifyCopies;
     private bool _ejectWhenDone;
     private bool _notificationsEnabled;
     private string? _lastMigrationPath;
@@ -151,8 +139,6 @@ public sealed class AppSettings : ObservableObject
         _projectsFolder = string.IsNullOrWhiteSpace(stored.ProjectsFolder) ? AppPaths.DefaultProjectsFolder : stored.ProjectsFolder;
         _videosFolder = stored.VideosFolder ?? "";
         _autoImport = stored.AutoImport;
-        _detection = stored.Detection;
-        _verifyCopies = stored.VerifyCopies;
         _ejectWhenDone = stored.EjectWhenDone;
         _notificationsEnabled = stored.NotificationsEnabled;
         _lastMigrationPath = stored.LastMigrationPath;
@@ -178,8 +164,6 @@ public sealed class AppSettings : ObservableObject
     /// <summary>Settings: the videos folder, or "Same as photos".</summary>
     public string VideosFolderText => SeparateVideosFolder ?? Loc.T("Same as photos");
     public bool AutoImport { get => _autoImport; set => Set(ref _autoImport, value); }
-    public CardDetection Detection { get => _detection; set => Set(ref _detection, value); }
-    public bool VerifyCopies { get => _verifyCopies; set => Set(ref _verifyCopies, value); }
     public bool EjectWhenDone { get => _ejectWhenDone; set => Set(ref _ejectWhenDone, value); }
     public bool NotificationsEnabled { get => _notificationsEnabled; set => Set(ref _notificationsEnabled, value); }
     public string? LastMigrationPath { get => _lastMigrationPath; set => Set(ref _lastMigrationPath, value); }
@@ -210,16 +194,6 @@ public sealed class AppSettings : ObservableObject
         ? Loc.F("{0} isn’t installed on this PC.", PhotoApps.Title(PhotoApp))
         : "";
 
-    public bool DetectAnyRemovable
-    {
-        get => Detection == CardDetection.AnyRemovable;
-        set => Detection = value ? CardDetection.AnyRemovable : CardDetection.MemoryCards;
-    }
-
-    public string DetectionExplanation => Detection == CardDetection.MemoryCards
-        ? Loc.T("Cards in an SD slot or card reader, plus any removable drive with a camera (DCIM) folder.")
-        : Loc.T("Also includes USB flash drives and other removable media. External hard drives and SSDs are never included.");
-
     private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
     {
         if (!SetProperty(ref field, value, name)) return;
@@ -228,11 +202,6 @@ public sealed class AppSettings : ObservableObject
             OnPropertyChanged(nameof(SeparateVideosFolder));
             OnPropertyChanged(nameof(HasSeparateVideosFolder));
             OnPropertyChanged(nameof(VideosFolderText));
-        }
-        if (name == nameof(Detection))
-        {
-            OnPropertyChanged(nameof(DetectAnyRemovable));
-            OnPropertyChanged(nameof(DetectionExplanation));
         }
         if (name == nameof(Language)) OnPropertyChanged(nameof(LanguageNeedsRestart));
         if (name == nameof(PhotoApp))
@@ -253,8 +222,6 @@ public sealed class AppSettings : ObservableObject
                 ProjectsFolder = _projectsFolder,
                 VideosFolder = _videosFolder,
                 AutoImport = _autoImport,
-                Detection = _detection,
-                VerifyCopies = _verifyCopies,
                 EjectWhenDone = _ejectWhenDone,
                 NotificationsEnabled = _notificationsEnabled,
                 LastMigrationPath = _lastMigrationPath,

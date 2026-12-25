@@ -124,11 +124,7 @@ final class AppModel: ObservableObject {
     }
 
     private func isEligible(_ volume: VolumeInfo) -> Bool {
-        guard volume.isRemovableMedia, !destinationIsOn(volume) else { return false }
-        switch settings.detection {
-        case .memoryCards: return volume.looksLikeMemoryCard
-        case .anyRemovable: return true
-        }
+        volume.looksLikeMemoryCard && !destinationIsOn(volume)
     }
 
     private func destinationIsOn(_ volume: VolumeInfo) -> Bool {
@@ -443,7 +439,6 @@ final class AppModel: ObservableObject {
         let destination = roots.count == 1
             ? URL(fileURLWithPath: roots.first!, isDirectory: true)
             : settings.destinationURL
-        let options = BackupOptions(verifyCopies: settings.verifyCopies)
 
         active = backup
         stopReason = nil
@@ -458,7 +453,7 @@ final class AppModel: ObservableObject {
 
             let outcome: Result<BackupResult, Error>
             do {
-                let result = try BackupEngine(options: options).copy(
+                let result = try BackupEngine().copy(
                     job.plan.items,
                     from: job.volume.url,
                     to: destination,
