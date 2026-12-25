@@ -178,6 +178,14 @@ empty means "same as photos"). It is a projects folder like any other, with its 
 - An import needs the photos' folder connected for photos and the videos' folder for videos and
   audio.
 
+**Picking a projects folder** (photos' or videos'): a year folder ("2026", or as its own or the folder
+above's structure names it) stands for the folder it is in, which gets the picked folder's structures if
+it had no `library.json`. Then, and at every launch, projects moved there by hand are taken over: a
+project whose folder is at the same relative path in this projects folder, and no longer in its old one,
+gets this `libraryID` (or `videoLibraryID`). The old projects folder must be reachable, so an unplugged
+drive or a copy changes nothing. The photos' folder takes whole projects and photos, the videos' folder
+only separate videos.
+
 ### 2.3 A project in a folder the user chose
 
 In 1.2, the import panel's **New project in a folder…** made the project folder inside a folder the

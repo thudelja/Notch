@@ -104,6 +104,25 @@ final class LibraryStore {
         return manifest.libraryID
     }
 
+    /// Opens the projects folder for a folder picked in Settings and returns it: the picked folder, or,
+    /// for a year folder ("2026"), the one it is in, with the folder structure the picked one had.
+    /// Projects moved there by hand are found.
+    func useProjectsFolder(_ picked: URL, for branch: FolderStructure.Branch) -> URL {
+        let picked = picked.standardizedFileURL
+        let root = LibraryLocator.projectsFolder(forPicked: picked)
+        let known = LibraryManifest.read(from: root) != nil
+        guard library(at: root) != nil else {
+            library(at: picked) // The folder above can't be used.
+            return picked
+        }
+        if !known, root.path != picked.path, let before = LibraryManifest.read(from: picked) {
+            _ = setStructure(before.layout, for: .photo, at: root)
+            _ = setStructure(before.videoLayout, for: .video, at: root)
+        }
+        adoptMovedProjects(into: root, for: branch)
+        return root
+    }
+
     /// Finds every known projects folder again (drives may have been connected, disconnected or
     /// mounted under another name) and fills in each project's `rootPath` ("" when offline).
     func refreshLocations() {
@@ -321,23 +340,79 @@ final class LibraryStore {
         // The year's folders, as the old projects folder's structures name them ("2026", "Leto 2026").
         let names = YearMigrator.yearFolderNames(year, structures: yearStructures(at: oldRoot)).map { $0.lowercased() }
         func inYear(_ folder: [String]) -> Bool { folder.first.map { names.contains($0.lowercased()) } ?? false }
+        let changed = reassign(
+            to: newID, at: newRoot,
+            photos: { $0.libraryID == oldID && inYear(ProjectLayout.relativePhotoFolder(for: $0)) },
+            videos: { $0.videoLibraryID == oldID && inYear(ProjectLayout.relativeVideoFolder(for: $0)) }
+        )
+        if changed > 0 { writeManifest(for: oldID, at: oldRoot) }
+        return changed
+    }
+
+    /// Projects whose folders were moved by hand (in Finder) into the projects folder at `root`, at the
+    /// same path below it ("2026/Photo/…"), now belong to it. Only when the old projects folder is there
+    /// without them: a drive that isn't connected, or a copy, changes nothing. The photos' folder takes
+    /// projects and photos, the videos' folder separate videos: the two halves of a project can have the
+    /// same path. Returns how many changed.
+    @discardableResult
+    func adoptMovedProjects(into root: URL, for branch: FolderStructure.Branch) -> Int {
+        let root = root.standardizedFileURL
+        guard LibraryManifest.read(from: root) != nil, let newID = library(at: root) else { return 0 }
+
+        func isFolder(_ path: String) -> Bool {
+            var isDirectory: ObjCBool = false
+            return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
+        }
+        func isIn(_ folder: String, _ path: [String]) -> Bool {
+            !path.isEmpty && isFolder(([folder] + path).joined(separator: "/"))
+        }
+        func moved(from oldRoot: String, _ paths: [[String]]) -> Bool {
+            !oldRoot.isEmpty && isFolder(oldRoot) && paths.contains { isIn(root.path, $0) } && !paths.contains { isIn(oldRoot, $0) }
+        }
+        return reassign(
+            to: newID, at: root,
+            photos: { project in
+                guard branch == .photo, project.libraryID != newID else { return false }
+                var paths = [ProjectLayout.relativePhotoFolder(for: project)]
+                if project.hasSeparateVideoFolder {
+                    guard project.videoLibraryID != newID else { return false }
+                } else {
+                    paths.append(ProjectLayout.relativeVideoFolder(for: project))
+                }
+                return moved(from: project.rootPath, paths)
+            },
+            videos: { project in
+                branch == .video && project.videoLibraryID != newID && project.libraryID != newID
+                    && moved(from: project.videoRootPath, [ProjectLayout.relativeVideoFolder(for: project)])
+            }
+        )
+    }
+
+    /// Records that the projects `photos` picks, and the separate videos `videos` picks, are in the
+    /// projects folder at `newRoot`, in every projects folder that lists them.
+    private func reassign(
+        to newID: UUID, at newRoot: URL, photos: (ProjectInfo) -> Bool, videos: (ProjectInfo) -> Bool
+    ) -> Int {
         let newPath = newRoot.standardizedFileURL.path
         var changed: [ProjectInfo] = []
+        var left: [UUID: String] = [:]
         for index in projects.indices {
             var project = projects[index]
-            var moved = false
-            if project.libraryID == oldID, inYear(ProjectLayout.relativePhotoFolder(for: project)) {
-                project.libraryID = newID
-                project.rootPath = newPath
-                moved = true
+            let movesPhotos = photos(project)
+            let movesVideos = project.hasSeparateVideoFolder && videos(project)
+            guard movesPhotos || movesVideos else { continue }
+            if movesPhotos {
+                left[project.libraryID] = project.rootPath
             }
-            if project.hasSeparateVideoFolder, project.videoLibraryID == oldID,
-               inYear(ProjectLayout.relativeVideoFolder(for: project)) {
+            if movesVideos {
+                left[project.videoLibrary] = project.videoRootPath
                 project.videoLibraryID = newID
                 project.videoRootPath = newPath
-                moved = true
             }
-            guard moved else { continue }
+            if movesPhotos {
+                project.libraryID = newID
+                project.rootPath = newPath
+            }
             if project.videoLibraryID == project.libraryID {
                 project.videoLibraryID = nil
                 project.videoRootPath = ""
@@ -345,18 +420,19 @@ final class LibraryStore {
             projects[index] = project
             changed.append(project)
         }
-        if !changed.isEmpty {
-            saveCache()
-            writeManifest(for: oldID, at: oldRoot)
-            writeManifest(for: newID, at: newRoot)
-            // The other folder each project lives in lists it too.
-            for project in changed {
-                if !project.rootPath.isEmpty, project.libraryID != newID {
-                    writeManifest(for: project.libraryID, at: URL(fileURLWithPath: project.rootPath, isDirectory: true))
-                }
-                if project.hasSeparateVideoFolder, !project.videoRootPath.isEmpty, project.videoLibrary != newID {
-                    writeManifest(for: project.videoLibrary, at: URL(fileURLWithPath: project.videoRootPath, isDirectory: true))
-                }
+        guard !changed.isEmpty else { return 0 }
+        saveCache()
+        for (id, path) in left where id != newID && !path.isEmpty {
+            writeManifest(for: id, at: URL(fileURLWithPath: path, isDirectory: true))
+        }
+        writeManifest(for: newID, at: newRoot)
+        // The other folder each project lives in lists it too.
+        for project in changed {
+            if !project.rootPath.isEmpty, project.libraryID != newID {
+                writeManifest(for: project.libraryID, at: URL(fileURLWithPath: project.rootPath, isDirectory: true))
+            }
+            if project.hasSeparateVideoFolder, !project.videoRootPath.isEmpty, project.videoLibrary != newID {
+                writeManifest(for: project.videoLibrary, at: URL(fileURLWithPath: project.videoRootPath, isDirectory: true))
             }
         }
         return changed.count

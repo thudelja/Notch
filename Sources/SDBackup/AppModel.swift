@@ -93,6 +93,9 @@ final class AppModel: ObservableObject {
         configureLoginItemOnFirstLaunch()
         notifier.setUp()
         library.library(at: settings.destinationURL)
+        // Projects you moved to these folders by hand.
+        library.adoptMovedProjects(into: settings.destinationURL, for: .photo)
+        if let videos = settings.videosURL { library.adoptMovedProjects(into: videos, for: .video) }
         observeVolumes()
         refreshConnectedVolumes()
 
@@ -694,9 +697,22 @@ final class AppModel: ObservableObject {
         panel.directoryURL = settings.destinationURL
         AppActivation.bringToFront()
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        settings.destinationPath = url.path
-        library.library(at: url)
+        let projects = library.useProjectsFolder(url, for: .photo)
+        settings.destinationPath = projects.path
         refreshConnectedVolumes()
+        explainYearFolder(picked: url, used: projects)
+    }
+
+    /// A year folder was picked as a projects folder: says that the folder it is in is used.
+    private func explainYearFolder(picked: URL, used: URL) {
+        guard picked.standardizedFileURL.path != used.standardizedFileURL.path else { return }
+        let name = picked.lastPathComponent
+        let place = (used.path as NSString).abbreviatingWithTildeInPath
+        let alert = NSAlert()
+        alert.messageText = String(localized: "“\(name)” is a year folder")
+        alert.informativeText = String(localized: "Notch makes the year folders itself, so it uses the folder that “\(name)” is in: \(place)")
+        AppActivation.bringToFront()
+        alert.runModal()
     }
 
     /// Settings › Videos: a separate projects folder for videos. New projects put their videos there.
@@ -712,10 +728,9 @@ final class AppModel: ObservableObject {
         panel.directoryURL = settings.videosURL ?? settings.destinationURL
         AppActivation.bringToFront()
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        settings.videosPath = url.standardizedFileURL.path == settings.destinationURL.standardizedFileURL.path ? "" : url.path
-        if let videos = settings.videosURL {
-            library.library(at: videos)
-        }
+        let videos = library.useProjectsFolder(url, for: .video)
+        settings.videosPath = videos.standardizedFileURL.path == settings.destinationURL.standardizedFileURL.path ? "" : videos.path
+        explainYearFolder(picked: url, used: videos)
     }
 
     /// Settings › Videos › Same as Photos.

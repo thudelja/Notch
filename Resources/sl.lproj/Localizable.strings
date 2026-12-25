@@ -170,6 +170,7 @@
 "Notch (test build)" = "Notch (testna različica)";
 "Notch Settings" = "Nastavitve Notch";
 "Notch couldn’t find %@ on this Mac, so the new photos weren’t opened in it. You can choose another app in Settings." = "Notch na tem Macu ni našel aplikacije %1$@, zato novih fotografij ni odprl v njej. V nastavitvah lahko izberete drugo aplikacijo.";
+"Notch makes the year folders itself, so it uses the folder that “%@” is in: %@" = "Notch mape let ustvari sam, zato uporabi mapo, v kateri je „%1$@“: %2$@";
 "Notch only copies the photos into your projects folder." = "Notch fotografije le kopira v vašo mapo s projekti.";
 "Notch remembers which files of each card were imported, so a card you insert again only offers new files. It also remembers the folder name you gave each camera." = "Notch si zapomni, katere datoteke na vsaki kartici so bile uvožene, zato kartica, ki jo vstavite znova, ponudi le nove datoteke. Zapomni si tudi ime mape, ki ste ga dali vsakemu fotoaparatu.";
 "Notch switches to the new language when it starts again." = "Notch preklopi na nov jezik ob naslednjem zagonu.";
@@ -295,6 +296,7 @@
 "{0:N0} stayed on this Mac|{0:N0} stayed on this Mac" = "{0:N0} je ostala na tem Macu|{0:N0} sta ostali na tem Macu|{0:N0} so ostale na tem Macu|{0:N0} jih je ostalo na tem Macu";
 "{1:N0} of {0:N0} file|{1:N0} of {0:N0} files" = "{1:N0} od {0:N0} datoteke|{1:N0} od {0:N0} datotek|{1:N0} od {0:N0} datotek|{1:N0} od {0:N0} datotek";
 "“%@” ejected" = "„%1$@“ je izvržena";
+"“%@” is a year folder" = "„%1$@“ je mapa leta";
 "“%@” is finished after this import" = "„%1$@“ bo po tem uvozu zaključeno";
 "“%@” is on a drive that isn’t connected. Connect it and click Import again." = "„%1$@“ je na pogonu, ki ni priključen. Priključite ga in znova kliknite Uvozi.";
 "“%@” is on a drive that isn’t connected. Connect it or choose another project." = "„%1$@“ je na pogonu, ki ni priključen. Priključite ga ali izberite drug projekt.";

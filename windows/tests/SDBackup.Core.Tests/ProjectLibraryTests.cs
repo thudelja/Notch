@@ -148,4 +148,19 @@ public sealed class ProjectLibraryTests : Sandbox
         Assert.True(copy.Contains(Source("DCIM/IMG_0001.JPG", 5)));
         Assert.Contains("\"entries\"", Json.Serialize(ledger));
     }
+
+    [Fact]
+    public void APickedYearFolderStandsForTheFolderItIsIn()
+    {
+        var root = Folder("Drive/Shoots");
+        Assert.Equal(root, LibraryLocator.ProjectsFolderFor(Folder("Drive/Shoots/2026")));
+        Assert.Equal(root, LibraryLocator.ProjectsFolderFor(root));
+        var clients = Folder("Drive/Shoots/Clients 2026");
+        Assert.Equal(clients, LibraryLocator.ProjectsFolderFor(clients)); // Not a year folder.
+
+        var named = Folder("Drive/Shoots/Leto 2026");
+        Assert.Equal(named, LibraryLocator.ProjectsFolderFor(named));
+        LibraryManifest.Create(Guid.NewGuid(), [], FolderStructure.Standard with { YearPrefix = "Leto" }).Write(root);
+        Assert.Equal(root, LibraryLocator.ProjectsFolderFor(named));
+    }
 }

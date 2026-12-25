@@ -237,6 +237,9 @@ public sealed class AppModel : ObservableObject, IDisposable
     public void Start()
     {
         Library.Library(Settings.ProjectsFolder);
+        // Projects you moved to these folders by hand.
+        Library.AdoptMovedProjects(Settings.ProjectsFolder, FolderStructure.Branch.Photo);
+        if (Settings.SeparateVideosFolder is { } videos) Library.AdoptMovedProjects(videos, FolderStructure.Branch.Video);
         _watcher = new DriveWatcher();
         _watcher.Changed += (arrived, removed) =>
         {
@@ -963,8 +966,9 @@ public sealed class AppModel : ObservableObject, IDisposable
         var folder = _dialogs.PickFolder(Loc.T("Choose a folder for videos. Videos of new projects go here, with their own folder structure."),
             Settings.SeparateVideosFolder ?? Settings.ProjectsFolder);
         if (folder is null) return;
-        Settings.VideosFolder = PathUtil.AreSame(folder, Settings.ProjectsFolder) ? "" : folder;
-        if (Settings.SeparateVideosFolder is { } videos) Library.Library(videos);
+        var videos = Library.UseProjectsFolder(folder, FolderStructure.Branch.Video);
+        Settings.VideosFolder = PathUtil.AreSame(videos, Settings.ProjectsFolder) ? "" : videos;
+        ExplainYearFolder(folder, videos);
     }
 
     /// <summary>What import drafts ask this model for.</summary>
@@ -1094,8 +1098,17 @@ public sealed class AppModel : ObservableObject, IDisposable
         var folder = _dialogs.PickFolder(Loc.T("Choose the projects folder. Year folders (2026, 2027, …) with your projects inside are created here."),
             Settings.ProjectsFolder);
         if (folder is null) return;
-        Settings.ProjectsFolder = folder;
-        Library.Library(folder);
+        var projects = Library.UseProjectsFolder(folder, FolderStructure.Branch.Photo);
+        Settings.ProjectsFolder = projects;
+        ExplainYearFolder(folder, projects);
+    }
+
+    /// <summary>A year folder was picked as a projects folder: says that the folder it is in is used.</summary>
+    private void ExplainYearFolder(string picked, string used)
+    {
+        if (PathUtil.AreSame(picked, used)) return;
+        var name = Format.FolderName(PathUtil.Normalize(picked));
+        _dialogs.Alert(Loc.F("“{0}” is a year folder", name), Loc.F("Notch makes the year folders itself, so it uses the folder that “{0}” is in: {1}", name, used));
     }
 
     private void ForgetImportedFiles()

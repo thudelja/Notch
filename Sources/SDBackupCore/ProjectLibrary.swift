@@ -120,6 +120,20 @@ public enum LibraryLocator {
         return nil
     }
 
+    /// The projects folder to use when `picked` is picked: the folder it is in when it is a year folder
+    /// ("2026", or as its own or that folder's structure names it), since year folders are made in the
+    /// projects folder.
+    public static func projectsFolder(forPicked picked: URL) -> URL {
+        let picked = picked.standardizedFileURL
+        let parent = picked.deletingLastPathComponent().standardizedFileURL
+        // A drive that is itself called "2026" is not a year folder.
+        let isVolume = (try? picked.resourceValues(forKeys: [.isVolumeKey]))?.isVolume ?? false
+        guard !isVolume, parent.path != picked.path else { return picked }
+        let manifests = [LibraryManifest.read(from: picked), LibraryManifest.read(from: parent)].compactMap { $0 }
+        let structures = [FolderStructure.standard] + manifests.flatMap { [$0.layout, $0.videoLayout] }
+        return structures.contains { $0.year(ofFolder: picked.lastPathComponent) != nil } ? parent : picked
+    }
+
     /// Describes where the projects folder at `root` is, for remembering it on this computer.
     public static func location(of root: URL, libraryID: UUID) -> LibraryLocation {
         let root = root.standardizedFileURL

@@ -278,6 +278,8 @@ izvrže. Če macOS sporoči, da je disk še v uporabi, ga izvrzite znova.
 - **Mapa s projekti** za fotografije in po želji **ločena mapa za videoposnetke** (na primer na
   SSD-ju). Videoposnetki novih projektov gredo potem tja, s svojo strukturo map; obstoječi projekti
   ostanejo, kjer so. Tu sta tudi **strukturi map** za fotografije in videoposnetke (glejte zgoraj).
+  Izberite mapo, v kateri so mape let; če izberete mapo leta, na primer `2026`, Notch uporabi mapo, v
+  kateri je. Projekte, ki ste jih tja premaknili sami, na isto pot (`2026/Foto/…`), Notch spet najde.
 - **Večdnevna snemanja:** zaključite jih ali znova odprite (glejte zgoraj).
 - **Kartice:** vprašaj za projekt takoj, ko je kartica vstavljena, in izvrzi kartico po končanem
   uvozu. Štejejo kartice SD in kartice fotoaparatov: vse v reži SD ali čitalniku kartic ter vsak

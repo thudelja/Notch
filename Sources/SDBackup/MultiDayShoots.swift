@@ -45,7 +45,7 @@ struct MultiDayShoot: Codable, Identifiable, Hashable {
 @MainActor
 final class MultiDayShootStore: ObservableObject {
     /// Shoots unused for this long leave the import panel.
-    static let hiddenAfter: TimeInterval = 100 * 24 * 60 * 60
+    nonisolated static let hiddenAfter: TimeInterval = 100 * 24 * 60 * 60
 
     private let file: URL
     @Published private(set) var all: [MultiDayShoot] = []

@@ -118,6 +118,21 @@ public static class LibraryLocator
         return null;
     }
 
+    /// <summary>
+    /// The projects folder to use when <paramref name="picked"/> is picked: the folder it is in when it is a year folder
+    /// ("2026", or as its own or that folder's structure names it), since year folders are made in the projects folder.
+    /// </summary>
+    public static string ProjectsFolderFor(string picked)
+    {
+        picked = PathUtil.Normalize(picked);
+        var name = Path.GetFileName(picked);
+        var parent = Path.GetDirectoryName(picked);
+        if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(parent)) return picked; // A whole drive.
+        var manifests = new[] { LibraryManifest.Read(picked), LibraryManifest.Read(parent) }.OfType<LibraryManifest>();
+        FolderStructure[] structures = [FolderStructure.Standard, .. manifests.SelectMany(m => new[] { m.Layout, m.VideoLayout })];
+        return structures.Any(s => s.YearOfFolder(name) is not null) ? parent : picked;
+    }
+
     private static bool Matches(string path, Guid libraryId) =>
         path.Length > 0 && LibraryManifest.Read(path)?.LibraryId == libraryId;
 

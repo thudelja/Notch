@@ -273,7 +273,9 @@ ejected. If macOS says the disk is still in use, eject it again.
 
 - **Projects folder** for photos and, if you like, a **separate folder for videos** (for example on
   an SSD). Videos of new projects then go there, with their own folder structure; existing projects
-  stay where they are. Also the **folder structures** for photos and videos (see above).
+  stay where they are. Also the **folder structures** for photos and videos (see above). Pick the
+  folder that holds your year folders; if you pick a year folder such as `2026`, Notch uses the one it
+  is in. Projects you moved there yourself, at the same path (`2026/Photo/…`), are found again.
 - **Multi-day shoots:** finish or reopen them (see above).
 - **Cards:** ask for a project as soon as a card is inserted, and eject the card when the import
   finishes. SD and camera cards count: anything in an SD slot or card reader, and any removable drive

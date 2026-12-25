@@ -91,6 +91,29 @@ public sealed class LibraryStore
     }
 
     /// <summary>
+    /// Opens the projects folder for a folder picked in Settings and returns it: the picked folder, or, for a year folder
+    /// ("2026"), the one it is in, with the folder structure the picked one had. Projects moved there by hand are found.
+    /// </summary>
+    public string UseProjectsFolder(string picked, FolderStructure.Branch branch)
+    {
+        picked = PathUtil.Normalize(picked);
+        var root = LibraryLocator.ProjectsFolderFor(picked);
+        var known = LibraryManifest.Read(root) is not null;
+        if (Library(root) is null)
+        {
+            Library(picked); // The folder above can't be used.
+            return picked;
+        }
+        if (!known && !PathUtil.AreSame(root, picked) && LibraryManifest.Read(picked) is { } before)
+        {
+            SetStructure(before.Layout, FolderStructure.Branch.Photo, root);
+            SetStructure(before.VideoLayout, FolderStructure.Branch.Video, root);
+        }
+        AdoptMovedProjects(root, branch);
+        return root;
+    }
+
+    /// <summary>
     /// Finds every known projects folder again (drives may have new letters, or be disconnected) and fills in
     /// each project's RootPath ("" when offline). Also picks up projects folders on newly connected drives, so
     /// an SSD prepared on a Mac shows its projects here.
@@ -342,23 +365,63 @@ public sealed class LibraryStore
         // The year's folders, as the old projects folder's structures name them ("2026", "Leto 2026").
         var names = YearMigrator.YearFolderNames(year, YearStructures(oldRoot)).ToHashSet(StringComparer.OrdinalIgnoreCase);
         bool InYear(IReadOnlyList<string> folder) => folder.Count > 0 && names.Contains(folder[0]);
+        var changed = Reassign(newId, newRoot,
+            photos: p => p.LibraryId == oldId && InYear(ProjectLayout.RelativePhotoFolder(p)),
+            videos: p => p.VideoLibraryId == oldId && InYear(ProjectLayout.RelativeVideoFolder(p)));
+        if (changed > 0) WriteManifest(oldId.Value, oldRoot);
+        return changed;
+    }
+
+    /// <summary>
+    /// Projects whose folders were moved by hand (in File Explorer) into the projects folder at <paramref name="root"/>, at
+    /// the same path below it ("2026\Photo\…"), now belong to it. Only when the old projects folder is there without
+    /// them: a drive that isn't connected, or a copy, changes nothing. The photos' folder takes projects and photos, the
+    /// videos' folder separate videos: the two halves of a project can have the same path. Returns how many changed.
+    /// </summary>
+    public int AdoptMovedProjects(string root, FolderStructure.Branch branch)
+    {
+        root = PathUtil.Normalize(root);
+        if (LibraryManifest.Read(root) is null || Library(root) is not Guid newId) return 0;
+
+        static bool IsIn(string folder, IReadOnlyList<string> path) => path.Count > 0 && Directory.Exists(Path.Combine([folder, .. path]));
+        bool Moved(string oldRoot, params IReadOnlyList<string>[] paths) =>
+            oldRoot.Length > 0 && Directory.Exists(oldRoot) && paths.Any(path => IsIn(root, path)) && !paths.Any(path => IsIn(oldRoot, path));
+
+        return Reassign(newId, root,
+            photos: p => branch == FolderStructure.Branch.Photo && p.LibraryId != newId && (p.HasSeparateVideoFolder
+                ? p.VideoLibraryId != newId && Moved(p.RootPath, ProjectLayout.RelativePhotoFolder(p))
+                : Moved(p.RootPath, ProjectLayout.RelativePhotoFolder(p), ProjectLayout.RelativeVideoFolder(p))),
+            videos: p => branch == FolderStructure.Branch.Video && p.VideoLibraryId != newId && p.LibraryId != newId
+                && Moved(p.VideoRootPath, ProjectLayout.RelativeVideoFolder(p)));
+    }
+
+    /// <summary>
+    /// Records that the projects <paramref name="photos"/> picks, and the separate videos <paramref name="videos"/> picks, are
+    /// in the projects folder at <paramref name="newRoot"/>, in every projects folder that lists them.
+    /// </summary>
+    private int Reassign(Guid newId, string newRoot, Func<ProjectInfo, bool> photos, Func<ProjectInfo, bool> videos)
+    {
         var newPath = PathUtil.Normalize(newRoot);
         var changed = new List<ProjectInfo>();
+        var left = new Dictionary<Guid, string>();
         for (var i = 0; i < _projects.Count; i++)
         {
             var project = _projects[i];
-            var moved = false;
-            if (project.LibraryId == oldId && InYear(ProjectLayout.RelativePhotoFolder(project)))
+            var separate = project.HasSeparateVideoFolder;
+            var (movesPhotos, movesVideos) = (photos(project), separate && videos(project));
+            if (!movesPhotos && !movesVideos) continue;
+            if (movesVideos)
             {
-                project = project with { LibraryId = newId, RootPath = newPath };
-                moved = true;
-            }
-            if (project.HasSeparateVideoFolder && project.VideoLibraryId == oldId && InYear(ProjectLayout.RelativeVideoFolder(project)))
-            {
+                left[project.VideoLibrary] = project.VideoRootPath;
                 project = project with { VideoLibraryId = newId, VideoRootPath = newPath };
-                moved = true;
             }
-            if (!moved) continue;
+            if (movesPhotos)
+            {
+                left[project.LibraryId] = project.RootPath;
+                // Videos kept with the photos stay with them: no ID of their own, not even the old folder's.
+                if (!separate) project = project with { VideoLibraryId = null };
+                project = project with { LibraryId = newId, RootPath = newPath };
+            }
             if (project.VideoLibraryId is null) project = project with { VideoRootPath = "" };
             _projects[i] = project;
             changed.Add(project);
@@ -366,7 +429,7 @@ public sealed class LibraryStore
         if (changed.Count > 0)
         {
             SaveCache();
-            WriteManifest(oldId.Value, oldRoot);
+            foreach (var (id, folder) in left.Where(old => old.Key != newId && old.Value.Length > 0)) WriteManifest(id, folder);
             WriteManifest(newId, newRoot);
             // The other folder each project lives in lists it too.
             foreach (var project in changed)

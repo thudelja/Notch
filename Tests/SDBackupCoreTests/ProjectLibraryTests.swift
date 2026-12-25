@@ -102,4 +102,20 @@ final class ProjectLibraryTests: XCTestCase {
         onSSD.rootPath = "/Volumes/SSD/Projects"
         XCTAssertEqual(ProjectLayout.photoFolder(for: onSSD).path, "/Volumes/SSD/Projects/2026/Photo/11 November/02.11.2026 Ana Wedding")
     }
+
+    func testAPickedYearFolderStandsForTheFolderItIsIn() throws {
+        func used(_ url: URL) -> String { LibraryLocator.projectsFolder(forPicked: url).path }
+        let root = try folder("Drive/Shoots")
+        let path = root.standardizedFileURL.path
+        XCTAssertEqual(used(try folder("Drive/Shoots/2026")), path)
+        XCTAssertEqual(used(root), path)
+        XCTAssertEqual(used(try folder("Drive/Shoots/Clients 2026")), path + "/Clients 2026", "Not a year folder")
+
+        let named = try folder("Drive/Shoots/Leto 2026")
+        XCTAssertEqual(used(named), path + "/Leto 2026")
+        var structure = FolderStructure.standard
+        structure.yearPrefix = "Leto"
+        try LibraryManifest(structure: structure).write(to: root)
+        XCTAssertEqual(used(named), path)
+    }
 }
